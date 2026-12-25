@@ -4,59 +4,92 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src wss://smartapisocket.angelone.in; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#10151c">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src wss://smartapisocket.angelone.in https://raw.githubusercontent.com/mbptl13-cloud/trade-terminal/; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Trade Terminal</title>
 <style>
+:root{--bg:#10151c;--panel:#161d26;--line:#2a3543;--ink:#e8edf3;--soft:#a9b6c4;--blue:#2f7de1;--up:#4cd08a;--down:#ff8a80;--wait:#f2c14e}
 *{box-sizing:border-box}
-body{margin:0;background:#10151c;color:#e8edf3;font:16px/1.5 system-ui,sans-serif}
-main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:22px;margin:0}
-h2{font-size:16px;margin:0 0 10px}
-.sub{color:#9fadbd;margin:2px 0 18px;font-size:14px}
-section{border:1px solid #2a3543;border-radius:10px;padding:16px;margin-bottom:14px;background:#161d26}
-label{display:block;font-size:14px;color:#b9c5d2;margin-bottom:4px}
-input{width:100%;padding:12px;margin-bottom:12px;border:1px solid #3a4757;border-radius:8px;background:#0e131a;color:#e8edf3;font-size:16px}
-button{width:100%;min-height:48px;border:0;border-radius:8px;background:#2f7de1;color:#fff;font-size:16px;font-weight:600}
-button.plain{background:none;border:1px solid #3a4757;color:#b9c5d2;margin-top:10px}
-input:focus-visible,button:focus-visible{outline:2px solid #8fc0ff;outline-offset:2px}
-.status{font-weight:600}
-.good{color:#4cd08a}.bad{color:#ff8a80}.wait{color:#f2c14e}
-.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-top:1px solid #2a3543}
-.row:first-of-type{border-top:0}
-.name small{display:block;color:#9fadbd;font-size:13px}
-.price{text-align:right;font-variant-numeric:tabular-nums;font-size:18px;font-weight:600}
-.price small{display:block;font-size:13px;font-weight:400;color:#9fadbd}
-#log{margin:0;padding:0;list-style:none;font-size:14px;color:#b9c5d2}
-#log li{padding:3px 0;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:14px 14px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+h1{font-size:19px;margin:0}
+h2{font-size:17px;margin:0}
+.state{font-size:14px;font-weight:600;text-align:right}
+.good,.up{color:var(--up)}.bad,.down{color:var(--down)}.wait{color:var(--wait)}
+.index{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.index div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.index span,.index b,.index small{display:block}
+.index span{font-size:13px;color:var(--soft)}
+.index b{font-size:19px;font-variant-numeric:tabular-nums}
+.index small{font-size:13px;font-variant-numeric:tabular-nums;min-height:19px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--soft);margin:10px 0 4px}
+input{width:100%;padding:12px;border:1px solid #3a4757;border-radius:8px;background:#0e131a;color:var(--ink);font-size:16px}
+button{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid #3a4757;background:none;padding:8px 12px;cursor:pointer}
+button.main{width:100%;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;margin-top:14px}
+:focus-visible{outline:2px solid #8fc0ff;outline-offset:2px}
+.note{font-size:14px;color:var(--soft);margin:4px 0 0}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.rules button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:15px;color:var(--soft)}
+.rules button b{font-variant-numeric:tabular-nums;font-weight:600}
+.rules button[aria-pressed=true]{background:#1b3a63;border-color:#5b9bea;color:var(--ink)}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.views button[aria-pressed=true]{background:var(--ink);color:#10151c;border-color:var(--ink);font-weight:600}
+.count{margin:14px 0 4px;font-weight:600}
+ol{list-style:none;margin:0;padding:0}
+#list li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--line)}
+#list b{font-size:16px;overflow-wrap:anywhere}
+#list .px{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#list small{font-size:13px;color:var(--soft)}
+#list small.chg{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#list .up{color:var(--up)}#list .down{color:var(--down)}
+#list .wide{grid-column:1/-1}
+details{margin-bottom:12px}
+summary{min-height:44px;display:flex;align-items:center;color:var(--soft);font-size:14px;cursor:pointer}
+#log{font-size:14px;color:var(--soft)}#log li{padding:3px 0;overflow-wrap:anywhere}
+.two{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<h1>Trade Terminal</h1>
-<p class="sub">Live price test. This page only reads prices and cannot place orders. Version 2</p>
+<header><h1>Trade Terminal</h1><div id="state" class="state wait" role="status">Not logged in</div></header>
 
-<section id="setup">
-  <h2>Login</h2>
+<div class="index">
+  <div><span>NIFTY 50</span><b id="p-n">–</b><small id="c-n"></small></div>
+  <div><span>SENSEX</span><b id="p-s">–</b><small id="c-s"></small></div>
+</div>
+
+<section id="setup" class="panel" hidden>
+  <h2>Login for live prices</h2>
+  <p class="note">Your key stays in this browser only.</p>
   <label for="key">Angel One API key</label>
   <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
   <label for="client">Angel One client ID</label>
   <input id="client" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
-  <button id="login" type="button">Login with Angel One</button>
+  <button id="login" class="main" type="button">Login with Angel One</button>
 </section>
 
-<section>
-  <h2>Prices</h2>
-  <p id="status" class="status wait" role="status">Not logged in</p>
-  <div id="rows"></div>
-  <button id="again" class="plain" type="button" hidden>Connect again</button>
-  <button id="logout" class="plain" type="button" hidden>Log out and clear this phone</button>
+<section class="panel">
+  <h2>Screeners</h2>
+  <p id="basis" class="note">Loading daily history…</p>
+  <p id="warn" class="note wait" hidden></p>
+  <div id="rules" class="rules"></div>
+  <div class="views">
+    <button id="v-all" type="button">Pass all selected</button>
+    <button id="v-score" type="button">Best score first</button>
+  </div>
+  <p id="count" class="count"></p>
+  <ol id="list"></ol>
 </section>
 
-<section>
-  <h2>What happened</h2>
-  <ul id="log"></ul>
-</section>
+<details>
+  <summary>Connection details (Version 3)</summary>
+  <ol id="log"></ol>
+  <div class="two"><button id="again" type="button">Connect again</button><button id="logout" type="button">Log out and clear this phone</button></div>
+</details>
+<p class="note">Reads prices only. It cannot place orders. A stock in this list is not advice to buy it.</p>
 </main>
 
 <script>
@@ -64,147 +97,249 @@ input:focus-visible,button:focus-visible{outline:2px solid #8fc0ff;outline-offse
 const FEED = "wss://smartapisocket.angelone.in/smart-stream";
 const LOGIN = "https://smartapi.angelone.in/publisher-login";
 const HOME = "https://mbptl13-cloud.github.io/trade-terminal/";
-const LIST = [
-  {ex: 1, token: "99926000", name: "NIFTY 50", market: "NSE"},
-  {ex: 3, token: "99919000", name: "SENSEX", market: "BSE"},
-  {ex: 1, token: "2885", name: "RELIANCE", market: "NSE"},
-  {ex: 3, token: "500325", name: "RELIANCE", market: "BSE"}
+const HISTORY = "https://raw.githubusercontent.com/mbptl13-cloud/trade-terminal/main/data/history.json";
+const MAX_LIVE = 990, SHOW = 100;
+
+/* The rules of the Chartink scan. x holds the numbers of one stock for the day. */
+const RULES = [
+  {id: "trend", name: "EMA trend", test: x => x.e200 !== null && x.c > x.e20 && x.e20 > x.e50 && x.e50 > x.e100 && x.e50 > x.e200},
+  {id: "vol", name: "Volume 2×", test: x => x.v > x.avg * 2},
+  {id: "turn", name: "₹100 cr+", test: x => x.c * x.v >= 1e9},
+  {id: "strong", name: "Upper half", test: x => x.c >= (x.h - x.l) * 0.5 + x.l},
+  {id: "high", name: "Near 52W high", test: x => x.c > x.top * 0.75},
+  {id: "up5", name: "Up 5%", test: x => x.chg >= 5}
 ];
+
 const $ = id => document.getElementById(id);
 const mem = {};
-function store(kind) {
-  return {
-    get(k) { try { return window[kind].getItem("tt_" + k) || ""; } catch (e) { return mem[k] || ""; } },
-    set(k, v) { mem[k] = v; try { window[kind].setItem("tt_" + k, v); } catch (e) {} },
-    del(k) { delete mem[k]; try { window[kind].removeItem("tt_" + k); } catch (e) {} }
-  };
-}
-const keep = store("localStorage"), today = store("sessionStorage");
+const keep = {
+  get(k) { try { return localStorage.getItem("tt_" + k) || ""; } catch (e) { return mem[k] || ""; } },
+  set(k, v) { mem[k] = v; try { localStorage.setItem("tt_" + k, v); } catch (e) {} },
+  del(k) { delete mem[k]; try { localStorage.removeItem("tt_" + k); } catch (e) {} }
+};
+const istDay = ms => new Date(ms + 19800000).toISOString().slice(0, 10);
+const istMin = ms => { const d = new Date(ms + 19800000); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+const inr = (n, d = 2) => n.toLocaleString("en-IN", {minimumFractionDigits: d, maximumFractionDigits: d});
+const signed = n => (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
+const niceDay = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", {weekday: "short", day: "numeric", month: "short", timeZone: "UTC"});
 
 function log(text) {
   const li = document.createElement("li");
   li.textContent = new Date().toLocaleTimeString("en-IN", {hour12: false}) + "  " + text;
   $("log").append(li);
+  while ($("log").children.length > 40) $("log").firstChild.remove();
 }
-function status(text, cls) { $("status").textContent = text; $("status").className = "status " + cls; }
+function show(text, cls) { $("state").textContent = text; $("state").className = "state " + cls; }
 
-const cells = {};
-for (const s of LIST) {
-  const row = document.createElement("div"); row.className = "row";
-  const name = document.createElement("div"); name.className = "name"; name.textContent = s.name;
-  const m = document.createElement("small"); m.textContent = s.market; name.append(m);
-  const price = document.createElement("div"); price.className = "price";
-  const p = document.createElement("span"); p.textContent = "–";
-  const c = document.createElement("small"); c.textContent = "waiting";
-  price.append(p, c); row.append(name, price); $("rows").append(row);
-  cells[s.ex + ":" + s.token] = {p, c, seen: false};
-}
-
-function clientFromToken(t) {
+/* ---------- daily history ---------- */
+let hist = null, dirty = true;
+const ticks = new Map();
+const pack = a => ({c: a[0], e20: a[1], e50: a[2], e100: a[3], e200: a[4], v19: a[5], top: a[6]});
+async function loadHistory() {
   try {
-    const b = t.replace(/^Bearer\s+/i, "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    return JSON.parse(atob(b + "=".repeat((4 - b.length % 4) % 4))).username || "";
-  } catch (e) { return ""; }
+    const r = await fetch(HISTORY, {cache: "no-cache"});
+    if (!r.ok) throw new Error(r.status === 404 ? "not ready" : "HTTP " + r.status);
+    const j = await r.json();
+    hist = {date: j.date, universe: j.universe, total: j.total, rows: j.rows.map(a => ({
+      sym: a[0], name: a[1], ind: a[2], token: String(a[3]),
+      bar: {o: a[4][0], h: a[4][1], l: a[4][2], c: a[4][3], v: a[4][4]}, before: pack(a[5]), after: pack(a[6])}))};
+    log("Daily history loaded: " + hist.rows.length + " stocks, " + hist.date);
+    subscribeStocks();
+  } catch (e) {
+    $("basis").textContent = e.message === "not ready"
+      ? "Daily history is not ready yet. Run “Daily history” in GitHub Actions, then refresh this page."
+      : "Could not load the daily history. Check your internet and refresh this page.";
+    log("History problem: " + e.message);
+  }
+  dirty = true;
 }
 
+/* ---------- one stock, one day ---------- */
+function isNewDay(t, s) {
+  if (!t || !t.v || istDay(t.at) <= hist.date) return false;
+  const dow = new Date(t.at + 19800000).getUTCDay();
+  if (dow === 0 || dow === 6 || istMin(t.at) < 555) return false;
+  const same = (a, b) => Math.abs(a - b) <= b * 0.0005;
+  return !(same(t.o, s.bar.o) && same(t.h, s.bar.h) && same(t.l, s.bar.l));
+}
+function numbers(s) {
+  const t = ticks.get("1:" + s.token), live = isNewDay(t, s);
+  const base = live ? s.after : s.before, bar = live ? t : s.bar;
+  const prev = live && t.pc > 0 ? t.pc : base.c;
+  if (live && Math.abs(prev / base.c - 1) > 0.12) return null; /* split or bonus today: history is not adjusted yet */
+  const ema = (e, n) => e === null ? null : e + 2 / (n + 1) * (bar.c - e);
+  return {s, live, c: bar.c, h: bar.h, l: bar.l, v: bar.v, chg: (bar.c - prev) / prev * 100,
+    e20: ema(base.e20, 20), e50: ema(base.e50, 50), e100: ema(base.e100, 100), e200: ema(base.e200, 200),
+    avg: (base.v19 + bar.v) / 20, top: Math.max(base.top, bar.h)};
+}
+
+/* ---------- screen ---------- */
+let on = new Set((keep.get("rules") || RULES.map(r => r.id).join()).split(",").filter(Boolean));
+if (keep.get("rules") === "none") on = new Set();
+let view = keep.get("view") || "all";
+for (const r of RULES) {
+  const b = document.createElement("button"); b.type = "button";
+  const n = document.createElement("span"); n.textContent = r.name;
+  r.num = document.createElement("b"); r.num.textContent = "";
+  b.append(n, r.num); r.btn = b; $("rules").append(b);
+  b.onclick = () => { on.has(r.id) ? on.delete(r.id) : on.add(r.id); keep.set("rules", [...on].join() || "none"); draw(); };
+}
+$("v-all").onclick = () => { view = "all"; keep.set("view", view); draw(); };
+$("v-score").onclick = () => { view = "score"; keep.set("view", view); draw(); };
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; }
+function draw() {
+  dirty = false;
+  for (const r of RULES) r.btn.setAttribute("aria-pressed", on.has(r.id));
+  $("v-all").setAttribute("aria-pressed", view === "all");
+  $("v-score").setAttribute("aria-pressed", view === "score");
+  if (!hist) return;
+  const picked = RULES.filter(r => on.has(r.id));
+  const per = Object.fromEntries(RULES.map(r => [r.id, 0]));
+  let live = 0, odd = 0, out = [];
+  for (const s of hist.rows) {
+    const x = numbers(s);
+    if (!x) { odd++; continue; }
+    if (x.live) live++;
+    const miss = [];
+    let score = 0;
+    for (const r of RULES) {
+      const ok = r.test(x);
+      if (ok) per[r.id]++;
+      if (on.has(r.id)) ok ? score++ : miss.push(r.name);
+    }
+    x.score = score; x.miss = miss;
+    if (picked.length && (view === "all" ? !miss.length : score > 0)) out.push(x);
+  }
+  out.sort((a, b) => b.score - a.score || b.chg - a.chg);
+  for (const r of RULES) r.num.textContent = per[r.id];
+  $("basis").textContent = (live ? "Live prices for " + live + " of " : "Closing prices of " + niceDay(hist.date) + " for ") + hist.rows.length + " NSE stocks (" + hist.universe + ")";
+  const warn = [];
+  let gap = 0;
+  for (let d = Date.parse(hist.date) + 86400000; d < Date.parse(istDay(Date.now())); d += 86400000) if (new Date(d).getUTCDay() % 6) gap++;
+  if (gap > 2) warn.push("Daily history is old. Run “Daily history” in GitHub Actions.");
+  if (odd) warn.push(odd + " left out today because of a split, bonus or very large gap.");
+  $("warn").textContent = warn.join(" "); $("warn").hidden = !warn.length;
+  $("count").textContent = !picked.length ? "Select at least one screener"
+    : view === "all" ? out.length + (out.length === 1 ? " stock passes" : " stocks pass") + (picked.length > 1 ? " all " + picked.length : "")
+    : "Top " + Math.min(SHOW, out.length) + " by score out of " + picked.length;
+  const box = document.createDocumentFragment();
+  for (const x of out.slice(0, SHOW)) {
+    const li = document.createElement("li");
+    li.append(el("b", "", x.s.sym), el("span", "px", inr(x.c)),
+      el("small", "", x.s.ind), el("small", "chg " + (x.chg >= 0 ? "up" : "down"), signed(x.chg)),
+      el("small", "wide", (x.v / x.avg).toFixed(1) + "× volume · ₹" + inr(x.c * x.v / 1e7, 0) + " cr · " + (x.c >= x.top ? "at 52W high" : ((1 - x.c / x.top) * 100).toFixed(1) + "% below 52W high")));
+    if (view === "score") li.append(el("small", "wide", x.score + " of " + picked.length + (x.miss.length ? " · misses " + x.miss.join(", ") : " · passes all")));
+    box.append(li);
+  }
+  $("list").replaceChildren(box);
+}
+function drawIndex(t, p, c) {
+  $(p).textContent = inr(t.c);
+  if (t.pc > 0) { const g = (t.c - t.pc) / t.pc * 100; $(c).textContent = signed(g); $(c).className = g >= 0 ? "up" : "down"; }
+}
+
+/* ---------- live prices ---------- */
+let ws, beat, tries = 0, alive = false, lastTick = 0, retry;
 function readTick(buf) {
   const v = new DataView(buf);
-  if (v.byteLength < 47) return;
+  if (v.byteLength < 123) return;
   let token = "";
   for (let i = 2; i < 27; i++) { const n = v.getUint8(i); if (!n) break; token += String.fromCharCode(n); }
-  const cell = cells[v.getUint8(1) + ":" + token];
-  if (!cell) return;
-  const num = at => Number(v.getBigInt64(at, true)) / 100;
-  const ltp = v.byteLength >= 51 ? num(43) : v.getInt32(43, true) / 100;
-  const time = new Date(Number(v.getBigInt64(35, true)));
-  const close = v.byteLength >= 123 ? num(115) : 0;
-  cell.p.textContent = ltp.toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  const when = time.toLocaleString("en-IN", {day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Kolkata"});
-  let change = "";
-  if (close > 0) { const x = (ltp - close) / close * 100; change = (x >= 0 ? "+" : "") + x.toFixed(2) + "%  "; }
-  cell.c.textContent = change + when;
-  if (!cell.seen) {
-    cell.seen = true;
-    status("Prices received", "good");
-    log("Price received for " + LIST.find(s => s.ex + ":" + s.token === v.getUint8(1) + ":" + token).name);
-  }
+  const n = at => Number(v.getBigInt64(at, true));
+  const t = {at: n(35), c: n(43) / 100, v: n(67), o: n(91) / 100, h: n(99) / 100, l: n(107) / 100, pc: n(115) / 100};
+  if (!(t.c > 0)) return;
+  const id = v.getUint8(1) + ":" + token;
+  if (!ticks.size) log("First price received");
+  ticks.set(id, t); lastTick = Date.now(); dirty = true;
+  if (id === "1:99926000") drawIndex(t, "p-n", "c-n");
+  else if (id === "3:99919000") drawIndex(t, "p-s", "c-s");
 }
-
-let ws, beat, tries = 0;
+function subscribe(list) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({correlationID: "terminal01", action: 1, params: {mode: 2, tokenList: list}}));
+}
+function subscribeStocks() {
+  if (!hist || !ws || ws.readyState !== 1 || ws.done) return;
+  ws.done = true;
+  const all = hist.rows.slice(0, MAX_LIVE).map(s => s.token);
+  for (let i = 0; i < all.length; i += 100) subscribe([{exchangeType: 1, tokens: all.slice(i, i + 100)}]);
+  log("Asked for live prices of " + all.length + " stocks");
+}
+function loggedIn() { return keep.get("feed") && keep.get("feedday") === istDay(Date.now()) && keep.get("key") && keep.get("client"); }
 function connect() {
-  const feed = today.get("feed"), key = keep.get("key"), client = keep.get("client");
-  if (!feed || !key || !client) { status("Not logged in", "wait"); return; }
-  clearInterval(beat);
-  if (ws) { ws.onclose = null; ws.close(); }
-  $("again").hidden = true;
-  status("Connecting to Angel One…", "wait");
-  log("Connecting to the price feed");
-  let opened = false;
-  ws = new WebSocket(FEED + "?clientCode=" + encodeURIComponent(client) + "&feedToken=" + encodeURIComponent(feed) + "&apiKey=" + encodeURIComponent(key));
-  ws.binaryType = "arraybuffer";
-  ws.onopen = () => {
-    opened = true;
-    status("Connected. Waiting for prices…", "good");
-    log("CONNECTED to Angel One price feed");
-    const byEx = {};
-    for (const s of LIST) (byEx[s.ex] = byEx[s.ex] || []).push(s.token);
-    ws.send(JSON.stringify({correlationID: "terminal01", action: 1, params: {mode: 2,
-      tokenList: Object.keys(byEx).map(ex => ({exchangeType: Number(ex), tokens: byEx[ex]}))}}));
-    ws.send("ping");
-    beat = setInterval(() => ws.send("ping"), 25000);
+  clearTimeout(retry); clearInterval(beat);
+  if (ws) { ws.onclose = ws.onmessage = null; ws.close(); ws = null; }
+  if (!loggedIn()) { show("Not logged in", "wait"); $("setup").hidden = false; return; }
+  $("setup").hidden = true;
+  show("Connecting…", "wait");
+  let opened = false; alive = false;
+  const sock = ws = new WebSocket(FEED + "?clientCode=" + encodeURIComponent(keep.get("client")) + "&feedToken=" + encodeURIComponent(keep.get("feed")) + "&apiKey=" + encodeURIComponent(keep.get("key")));
+  sock.binaryType = "arraybuffer";
+  sock.onopen = () => {
+    opened = true; show("Connected", "good"); log("CONNECTED to Angel One price feed");
+    subscribe([{exchangeType: 1, tokens: ["99926000"]}, {exchangeType: 3, tokens: ["99919000"]}]);
+    subscribeStocks();
+    sock.send("ping"); beat = setInterval(() => { if (sock.readyState === 1) sock.send("ping"); }, 25000);
   };
-  ws.onmessage = e => {
-    if (typeof e.data === "string") {
-      if (e.data === "pong") { if (tries >= 0) { log("Feed is alive"); tries = -1; } }
-      else log("Message: " + e.data.slice(0, 160));
-      return;
-    }
-    readTick(e.data);
+  sock.onmessage = e => {
+    if (typeof e.data !== "string") { tries = 0; readTick(e.data); }
+    else if (e.data === "pong") { if (!alive) { alive = true; log("Feed is alive"); } }
+    else log("Message: " + e.data.slice(0, 160));
   };
-  ws.onclose = e => {
+  sock.onclose = e => {
     clearInterval(beat);
     log("Closed, code " + e.code + (e.reason ? " " + e.reason.slice(0, 100) : ""));
-    if (opened) {
-      tries = Math.max(tries, 0) + 1;
-      if (tries <= 5) { status("Connection lost. Trying again…", "wait"); setTimeout(connect, 3000 * tries); return; }
-    }
-    status(opened ? "Connection lost" : "FAILED to connect. Login may be expired or the key may be wrong.", "bad");
-    $("again").hidden = false;
+    if (document.hidden) { show("Paused", "wait"); return; }
+    if (opened && ++tries <= 6) { show("Reconnecting…", "wait"); retry = setTimeout(connect, 2000 * tries); return; }
+    show(navigator.onLine ? "Not connected" : "No internet", "bad");
+    if (!opened && navigator.onLine) $("setup").hidden = false;
   };
 }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  if (!ws || ws.readyState > 1) { tries = 0; if (loggedIn()) connect(); }
+  dirty = true;
+});
+setInterval(() => {
+  if (document.hidden) return;
+  if (ws && ws.readyState === 1) {
+    const m = istMin(Date.now()), dow = new Date(Date.now() + 19800000).getUTCDay();
+    const fresh = Date.now() - lastTick < 15000;
+    show(fresh && dow % 6 && m >= 555 && m <= 930 ? "Live" : "Connected", "good");
+  }
+  if (dirty) draw();
+}, 1000);
 
-$("key").value = keep.get("key");
-$("client").value = keep.get("client");
-
+/* ---------- login ---------- */
+$("key").value = keep.get("key"); $("client").value = keep.get("client");
 $("login").onclick = () => {
   const key = $("key").value.trim(), client = $("client").value.trim().toUpperCase();
-  if (!key || !client) { status("Enter the API key and client ID first", "bad"); return; }
+  if (!key || !client) { show("Enter key and client ID", "bad"); return; }
   keep.set("key", key); keep.set("client", client);
   location.href = LOGIN + "?api_key=" + encodeURIComponent(key) + "&redirect_url=" + encodeURIComponent(HOME) + "&state=terminal";
 };
 $("again").onclick = () => { tries = 0; connect(); };
 $("logout").onclick = () => {
   if (ws) { ws.onclose = null; ws.close(); }
-  clearInterval(beat);
-  today.del("feed"); keep.del("key"); keep.del("client");
+  for (const k of ["feed", "feedday", "key", "client"]) keep.del(k);
   location.replace(location.pathname);
 };
-
+function clientFromToken(t) {
+  try {
+    const b = t.replace(/^Bearer\s+/i, "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(b + "=".repeat((4 - b.length % 4) % 4))).username || "";
+  } catch (e) { return ""; }
+}
 const q = new URLSearchParams(location.search);
 if (location.search) history.replaceState(null, "", location.pathname);
 if (q.has("feed_token") || q.has("auth_token")) {
   const feed = q.get("feed_token") || "";
-  log(feed ? "LOGIN SUCCESS, feed token received" : "Login came back without a feed token");
-  if (feed) today.set("feed", feed);
+  log(feed ? "LOGIN SUCCESS" : "Login came back without a feed token");
+  if (feed) { keep.set("feed", feed); keep.set("feedday", istDay(Date.now())); }
   const c = clientFromToken(q.get("auth_token") || "");
   if (c) keep.set("client", c.toUpperCase());
-} else if (q.toString()) {
-  log("Angel One returned without login details");
 }
-if (today.get("feed")) {
-  $("setup").hidden = true; $("logout").hidden = false;
-  connect();
-} else log("Ready. Enter your details and tap Login.");
+draw(); connect(); loadHistory();
 </script>
 </body>
 </html>
