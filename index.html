@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src wss://smartapisocket.angelone.in; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Trade Terminal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10151c;color:#e8edf3;font:16px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0}
+h2{font-size:16px;margin:0 0 10px}
+.sub{color:#9fadbd;margin:2px 0 18px;font-size:14px}
+section{border:1px solid #2a3543;border-radius:10px;padding:16px;margin-bottom:14px;background:#161d26}
+label{display:block;font-size:14px;color:#b9c5d2;margin-bottom:4px}
+input{width:100%;padding:12px;margin-bottom:12px;border:1px solid #3a4757;border-radius:8px;background:#0e131a;color:#e8edf3;font-size:16px}
+button{width:100%;min-height:48px;border:0;border-radius:8px;background:#2f7de1;color:#fff;font-size:16px;font-weight:600}
+button.plain{background:none;border:1px solid #3a4757;color:#b9c5d2;margin-top:10px}
+input:focus-visible,button:focus-visible{outline:2px solid #8fc0ff;outline-offset:2px}
+.status{font-weight:600}
+.good{color:#4cd08a}.bad{color:#ff8a80}.wait{color:#f2c14e}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-top:1px solid #2a3543}
+.row:first-of-type{border-top:0}
+.name small{display:block;color:#9fadbd;font-size:13px}
+.price{text-align:right;font-variant-numeric:tabular-nums;font-size:18px;font-weight:600}
+.price small{display:block;font-size:13px;font-weight:400;color:#9fadbd}
+#log{margin:0;padding:0;list-style:none;font-size:14px;color:#b9c5d2}
+#log li{padding:3px 0;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Trade Terminal</h1>
+<p class="sub">Live price test. This page only reads prices and cannot place orders.</p>
+
+<section id="setup">
+  <h2>Login</h2>
+  <label for="key">Angel One API key</label>
+  <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label for="client">Angel One client ID</label>
+  <input id="client" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <button id="login" type="button">Login with Angel One</button>
+</section>
+
+<section>
+  <h2>Prices</h2>
+  <p id="status" class="status wait" role="status">Not logged in</p>
+  <div id="rows"></div>
+  <button id="again" class="plain" type="button" hidden>Connect again</button>
+  <button id="logout" class="plain" type="button" hidden>Log out and clear this phone</button>
+</section>
+
+<section>
+  <h2>What happened</h2>
+  <ul id="log"></ul>
+</section>
+</main>
+
+<script>
+"use strict";
+const FEED = "wss://smartapisocket.angelone.in/smart-stream";
+const LOGIN = "https://smartapi.angelone.in/publisher-login";
+const LIST = [
+  {ex: 1, token: "99926000", name: "NIFTY 50", market: "NSE"},
+  {ex: 3, token: "99919000", name: "SENSEX", market: "BSE"},
+  {ex: 1, token: "2885", name: "RELIANCE", market: "NSE"},
+  {ex: 3, token: "500325", name: "RELIANCE", market: "BSE"}
+];
+const $ = id => document.getElementById(id);
+const mem = {};
+function store(kind) {
+  return {
+    get(k) { try { return window[kind].getItem("tt_" + k) || ""; } catch (e) { return mem[k] || ""; } },
+    set(k, v) { mem[k] = v; try { window[kind].setItem("tt_" + k, v); } catch (e) {} },
+    del(k) { delete mem[k]; try { window[kind].removeItem("tt_" + k); } catch (e) {} }
+  };
+}
+const keep = store("localStorage"), today = store("sessionStorage");
+
+function log(text) {
+  const li = document.createElement("li");
+  li.textContent = new Date().toLocaleTimeString("en-IN", {hour12: false}) + "  " + text;
+  $("log").append(li);
+}
+function status(text, cls) { $("status").textContent = text; $("status").className = "status " + cls; }
+
+const cells = {};
+for (const s of LIST) {
+  const row = document.createElement("div"); row.className = "row";
+  const name = document.createElement("div"); name.className = "name"; name.textContent = s.name;
+  const m = document.createElement("small"); m.textContent = s.market; name.append(m);
+  const price = document.createElement("div"); price.className = "price";
+  const p = document.createElement("span"); p.textContent = "–";
+  const c = document.createElement("small"); c.textContent = "waiting";
+  price.append(p, c); row.append(name, price); $("rows").append(row);
+  cells[s.ex + ":" + s.token] = {p, c, seen: false};
+}
+
+function clientFromToken(t) {
+  try {
+    const b = t.replace(/^Bearer\s+/i, "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(b + "=".repeat((4 - b.length % 4) % 4))).username || "";
+  } catch (e) { return ""; }
+}
+
+function readTick(buf) {
+  const v = new DataView(buf);
+  if (v.byteLength < 47) return;
+  let token = "";
+  for (let i = 2; i < 27; i++) { const n = v.getUint8(i); if (!n) break; token += String.fromCharCode(n); }
+  const cell = cells[v.getUint8(1) + ":" + token];
+  if (!cell) return;
+  const num = at => Number(v.getBigInt64(at, true)) / 100;
+  const ltp = v.byteLength >= 51 ? num(43) : v.getInt32(43, true) / 100;
+  const time = new Date(Number(v.getBigInt64(35, true)));
+  const close = v.byteLength >= 123 ? num(115) : 0;
+  cell.p.textContent = ltp.toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const when = time.toLocaleString("en-IN", {day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Kolkata"});
+  let change = "";
+  if (close > 0) { const x = (ltp - close) / close * 100; change = (x >= 0 ? "+" : "") + x.toFixed(2) + "%  "; }
+  cell.c.textContent = change + when;
+  if (!cell.seen) {
+    cell.seen = true;
+    status("Prices received", "good");
+    log("Price received for " + LIST.find(s => s.ex + ":" + s.token === v.getUint8(1) + ":" + token).name);
+  }
+}
+
+let ws, beat, tries = 0;
+function connect() {
+  const feed = today.get("feed"), key = keep.get("key"), client = keep.get("client");
+  if (!feed || !key || !client) { status("Not logged in", "wait"); return; }
+  clearInterval(beat);
+  if (ws) { ws.onclose = null; ws.close(); }
+  $("again").hidden = true;
+  status("Connecting to Angel One…", "wait");
+  log("Connecting to the price feed");
+  let opened = false;
+  ws = new WebSocket(FEED + "?clientCode=" + encodeURIComponent(client) + "&feedToken=" + encodeURIComponent(feed) + "&apiKey=" + encodeURIComponent(key));
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => {
+    opened = true;
+    status("Connected. Waiting for prices…", "good");
+    log("CONNECTED to Angel One price feed");
+    const byEx = {};
+    for (const s of LIST) (byEx[s.ex] = byEx[s.ex] || []).push(s.token);
+    ws.send(JSON.stringify({correlationID: "terminal01", action: 1, params: {mode: 2,
+      tokenList: Object.keys(byEx).map(ex => ({exchangeType: Number(ex), tokens: byEx[ex]}))}}));
+    ws.send("ping");
+    beat = setInterval(() => ws.send("ping"), 25000);
+  };
+  ws.onmessage = e => {
+    if (typeof e.data === "string") {
+      if (e.data === "pong") { if (tries >= 0) { log("Feed is alive"); tries = -1; } }
+      else log("Message: " + e.data.slice(0, 160));
+      return;
+    }
+    readTick(e.data);
+  };
+  ws.onclose = e => {
+    clearInterval(beat);
+    log("Closed, code " + e.code + (e.reason ? " " + e.reason.slice(0, 100) : ""));
+    if (opened) {
+      tries = Math.max(tries, 0) + 1;
+      if (tries <= 5) { status("Connection lost. Trying again…", "wait"); setTimeout(connect, 3000 * tries); return; }
+    }
+    status(opened ? "Connection lost" : "FAILED to connect. Login may be expired or the key may be wrong.", "bad");
+    $("again").hidden = false;
+  };
+}
+
+$("key").value = keep.get("key");
+$("client").value = keep.get("client");
+
+$("login").onclick = () => {
+  const key = $("key").value.trim(), client = $("client").value.trim().toUpperCase();
+  if (!key || !client) { status("Enter the API key and client ID first", "bad"); return; }
+  keep.set("key", key); keep.set("client", client);
+  location.href = LOGIN + "?api_key=" + encodeURIComponent(key) + "&state=terminal";
+};
+$("again").onclick = () => { tries = 0; connect(); };
+$("logout").onclick = () => {
+  if (ws) { ws.onclose = null; ws.close(); }
+  clearInterval(beat);
+  today.del("feed"); keep.del("key"); keep.del("client");
+  location.replace(location.pathname);
+};
+
+const q = new URLSearchParams(location.search);
+if (location.search) history.replaceState(null, "", location.pathname);
+if (q.has("feed_token") || q.has("auth_token")) {
+  const feed = q.get("feed_token") || "";
+  log(feed ? "LOGIN SUCCESS, feed token received" : "Login came back without a feed token");
+  if (feed) today.set("feed", feed);
+  const c = clientFromToken(q.get("auth_token") || "");
+  if (c) keep.set("client", c.toUpperCase());
+} else if (q.toString()) {
+  log("Angel One returned without login details");
+}
+if (today.get("feed")) {
+  $("setup").hidden = true; $("logout").hidden = false;
+  connect();
+} else log("Ready. Enter your details and tap Login.");
+</script>
+</body>
+</html>
