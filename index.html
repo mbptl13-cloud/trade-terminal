@@ -37,6 +37,23 @@ button.main{width:100%;background:var(--blue);border-color:var(--blue);color:#ff
 .views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
 .views button[aria-pressed=true]{background:var(--ink);color:#10151c;border-color:var(--ink);font-weight:600}
 .count{margin:14px 0 4px;font-weight:600}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;color:var(--soft);font-weight:600}
+.tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--blue)}
+#only{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-left:12px;border:1px solid #5b9bea;border-radius:8px}
+#only button{border:0;color:#9cc7ff}
+#map{display:block;width:100%;height:auto;margin-top:10px;touch-action:manipulation}
+#map text{fill:var(--soft);font-size:11px}
+#map .q{font-size:12px;font-weight:600}
+#map g[data-s]{cursor:pointer}
+#pick{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;font-size:14px}
+#pick button{flex:none}
+.quad h3{font-size:15px;margin:18px 0 0}
+.quad p{margin:0 0 6px}
+.quad button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0}
+.quad button b{font-size:16px}
+.quad button small{font-size:13px;color:var(--soft)}
+.quad .t{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 ol{list-style:none;margin:0;padding:0}
 #list li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--line)}
 #list b{font-size:16px;overflow-wrap:anywhere}
@@ -71,7 +88,17 @@ summary{min-height:44px;display:flex;align-items:center;color:var(--soft);font-s
   <button id="login" class="main" type="button">Login with Angel One</button>
 </section>
 
-<section class="panel">
+<nav class="tabs"><button id="t-scan" type="button">Screeners</button><button id="t-sec" type="button">Sectors</button></nav>
+
+<section id="sec" class="panel" hidden>
+  <h2>Sector rotation</h2>
+  <p id="secbasis" class="note"></p>
+  <svg id="map" viewBox="0 0 340 300" role="img" aria-label="Sector rotation map. Right means stronger than the market, up means gaining strength."></svg>
+  <div id="pick"></div>
+  <div id="quads"></div>
+</section>
+
+<section id="scan" class="panel">
   <h2>Screeners</h2>
   <p id="basis" class="note">Loading daily history…</p>
   <p id="warn" class="note wait" hidden></p>
@@ -80,12 +107,13 @@ summary{min-height:44px;display:flex;align-items:center;color:var(--soft);font-s
     <button id="v-all" type="button">Pass all selected</button>
     <button id="v-score" type="button">Best score first</button>
   </div>
+  <div id="only" hidden><span id="onlyname"></span><button id="onlyoff" type="button">Show all sectors</button></div>
   <p id="count" class="count"></p>
   <ol id="list"></ol>
 </section>
 
 <details>
-  <summary>Connection details (Version 3)</summary>
+  <summary>Connection details (Version 4)</summary>
   <ol id="log"></ol>
   <div class="two"><button id="again" type="button">Connect again</button><button id="logout" type="button">Log out and clear this phone</button></div>
 </details>
@@ -140,7 +168,7 @@ async function loadHistory() {
     const r = await fetch(HISTORY, {cache: "no-cache"});
     if (!r.ok) throw new Error(r.status === 404 ? "not ready" : "HTTP " + r.status);
     const j = await r.json();
-    hist = {date: j.date, universe: j.universe, total: j.total, rows: j.rows.map(a => ({
+    hist = {sectors: (j.sectors || []).map(a => ({name: a[0], n: a[1], pts: a[2]})), date: j.date, universe: j.universe, total: j.total, rows: j.rows.map(a => ({
       sym: a[0], name: a[1], ind: a[2], token: String(a[3]),
       bar: {o: a[4][0], h: a[4][1], l: a[4][2], c: a[4][3], v: a[4][4]}, before: pack(a[5]), after: pack(a[6])}))};
     log("Daily history loaded: " + hist.rows.length + " stocks, " + hist.date);
@@ -151,7 +179,7 @@ async function loadHistory() {
       : "Could not load the daily history. Check your internet and refresh this page.";
     log("History problem: " + e.message);
   }
-  dirty = true;
+  dirty = true; drawMap();
 }
 
 /* ---------- one stock, one day ---------- */
@@ -176,7 +204,7 @@ function numbers(s) {
 /* ---------- screen ---------- */
 let on = new Set((keep.get("rules") || RULES.map(r => r.id).join()).split(",").filter(Boolean));
 if (keep.get("rules") === "none") on = new Set();
-let view = keep.get("view") || "all";
+let view = keep.get("view") || "all", tab = "scan", only = "", picked1 = "";
 for (const r of RULES) {
   const b = document.createElement("button"); b.type = "button";
   const n = document.createElement("span"); n.textContent = r.name;
@@ -187,16 +215,25 @@ for (const r of RULES) {
 $("v-all").onclick = () => { view = "all"; keep.set("view", view); draw(); };
 $("v-score").onclick = () => { view = "score"; keep.set("view", view); draw(); };
 
+function openTab(name) { tab = name; $("scan").hidden = name !== "scan"; $("sec").hidden = name !== "sec"; draw(); }
+$("t-scan").onclick = () => openTab("scan");
+$("t-sec").onclick = () => openTab("sec");
+$("onlyoff").onclick = () => { only = ""; draw(); };
+function seeStocks(name) { only = name; view = "score"; openTab("scan"); window.scrollTo(0, 0); }
+
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; }
 function draw() {
   dirty = false;
   for (const r of RULES) r.btn.setAttribute("aria-pressed", on.has(r.id));
+  $("t-scan").setAttribute("aria-pressed", tab === "scan");
+  $("t-sec").setAttribute("aria-pressed", tab === "sec");
   $("v-all").setAttribute("aria-pressed", view === "all");
   $("v-score").setAttribute("aria-pressed", view === "score");
   if (!hist) return;
   const picked = RULES.filter(r => on.has(r.id));
   const per = Object.fromEntries(RULES.map(r => [r.id, 0]));
   let live = 0, odd = 0, out = [];
+  const sec = {};
   for (const s of hist.rows) {
     const x = numbers(s);
     if (!x) { odd++; continue; }
@@ -209,6 +246,9 @@ function draw() {
       if (on.has(r.id)) ok ? score++ : miss.push(r.name);
     }
     x.score = score; x.miss = miss;
+    const g = sec[s.ind] = sec[s.ind] || {sum: 0, n: 0, pass: 0};
+    g.sum += x.chg; g.n++; if (picked.length && !miss.length) g.pass++;
+    if (only && s.ind !== only) continue;
     if (picked.length && (view === "all" ? !miss.length : score > 0)) out.push(x);
   }
   out.sort((a, b) => b.score - a.score || b.chg - a.chg);
@@ -220,6 +260,8 @@ function draw() {
   if (gap > 2) warn.push("Daily history is old. Run “Daily history” in GitHub Actions.");
   if (odd) warn.push(odd + " left out today because of a split, bonus or very large gap.");
   $("warn").textContent = warn.join(" "); $("warn").hidden = !warn.length;
+  $("only").hidden = !only; $("onlyname").textContent = only;
+  if (tab === "sec") { drawSectors(sec, live, picked.length); return; }
   $("count").textContent = !picked.length ? "Select at least one screener"
     : view === "all" ? out.length + (out.length === 1 ? " stock passes" : " stocks pass") + (picked.length > 1 ? " all " + picked.length : "")
     : "Top " + Math.min(SHOW, out.length) + " by score out of " + picked.length;
@@ -234,112 +276,61 @@ function draw() {
   }
   $("list").replaceChildren(box);
 }
-function drawIndex(t, p, c) {
-  $(p).textContent = inr(t.c);
-  if (t.pc > 0) { const g = (t.c - t.pc) / t.pc * 100; $(c).textContent = signed(g); $(c).className = g >= 0 ? "up" : "down"; }
-}
-
-/* ---------- live prices ---------- */
-let ws, beat, tries = 0, alive = false, lastTick = 0, retry;
-function readTick(buf) {
-  const v = new DataView(buf);
-  if (v.byteLength < 123) return;
-  let token = "";
-  for (let i = 2; i < 27; i++) { const n = v.getUint8(i); if (!n) break; token += String.fromCharCode(n); }
-  const n = at => Number(v.getBigInt64(at, true));
-  const t = {at: n(35), c: n(43) / 100, v: n(67), o: n(91) / 100, h: n(99) / 100, l: n(107) / 100, pc: n(115) / 100};
-  if (!(t.c > 0)) return;
-  const id = v.getUint8(1) + ":" + token;
-  if (!ticks.size) log("First price received");
-  ticks.set(id, t); lastTick = Date.now(); dirty = true;
-  if (id === "1:99926000") drawIndex(t, "p-n", "c-n");
-  else if (id === "3:99919000") drawIndex(t, "p-s", "c-s");
-}
-function subscribe(list) {
-  if (ws && ws.readyState === 1) ws.send(JSON.stringify({correlationID: "terminal01", action: 1, params: {mode: 2, tokenList: list}}));
-}
-function subscribeStocks() {
-  if (!hist || !ws || ws.readyState !== 1 || ws.done) return;
-  ws.done = true;
-  const all = hist.rows.slice(0, MAX_LIVE).map(s => s.token);
-  for (let i = 0; i < all.length; i += 100) subscribe([{exchangeType: 1, tokens: all.slice(i, i + 100)}]);
-  log("Asked for live prices of " + all.length + " stocks");
-}
-function loggedIn() { return keep.get("feed") && keep.get("feedday") === istDay(Date.now()) && keep.get("key") && keep.get("client"); }
-function connect() {
-  clearTimeout(retry); clearInterval(beat);
-  if (ws) { ws.onclose = ws.onmessage = null; ws.close(); ws = null; }
-  if (!loggedIn()) { show("Not logged in", "wait"); $("setup").hidden = false; return; }
-  $("setup").hidden = true;
-  show("Connecting…", "wait");
-  let opened = false; alive = false;
-  const sock = ws = new WebSocket(FEED + "?clientCode=" + encodeURIComponent(keep.get("client")) + "&feedToken=" + encodeURIComponent(keep.get("feed")) + "&apiKey=" + encodeURIComponent(keep.get("key")));
-  sock.binaryType = "arraybuffer";
-  sock.onopen = () => {
-    opened = true; show("Connected", "good"); log("CONNECTED to Angel One price feed");
-    subscribe([{exchangeType: 1, tokens: ["99926000"]}, {exchangeType: 3, tokens: ["99919000"]}]);
-    subscribeStocks();
-    sock.send("ping"); beat = setInterval(() => { if (sock.readyState === 1) sock.send("ping"); }, 25000);
+/* ---------- sectors ---------- */
+const QUADS = [
+  {id: "Leading", color: "#4cd08a", text: "Stronger than the market and still gaining", is: (s, m) => s >= 0 && m >= 0},
+  {id: "Improving", color: "#7db7ff", text: "Weaker than the market but gaining", is: (s, m) => s < 0 && m >= 0},
+  {id: "Weakening", color: "#f2c14e", text: "Stronger than the market but losing strength", is: (s, m) => s >= 0 && m < 0},
+  {id: "Lagging", color: "#ff8a80", text: "Weaker than the market and still losing", is: (s, m) => s < 0 && m < 0}
+];
+const quadOf = p => QUADS.find(q => q.is(p[0], p[1]));
+const SHORT = {"Financial Services": "Financial", "Automobile and Auto Components": "Auto", "Fast Moving Consumer Goods": "FMCG",
+  "Information Technology": "IT", "Consumer Services": "Cons. services", "Consumer Durables": "Durables", "Metals & Mining": "Metals",
+  "Oil Gas & Consumable Fuels": "Oil & gas", "Telecommunication": "Telecom", "Construction Materials": "Cement", "Media Entertainment & Publication": "Media"};
+const num = n => (n >= 0 ? "+" : "") + n.toFixed(1);
+function drawMap() {
+  const box = $("map"), W = 340, H = 300, list = hist ? hist.sectors : [];
+  box.replaceChildren();
+  if (!list.length) return;
+  const add = (tag, at, text, into = box) => {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in at) e.setAttribute(k, at[k]);
+    if (text) e.textContent = text;
+    into.append(e); return e;
   };
-  sock.onmessage = e => {
-    if (typeof e.data !== "string") { tries = 0; readTick(e.data); }
-    else if (e.data === "pong") { if (!alive) { alive = true; log("Feed is alive"); } }
-    else log("Message: " + e.data.slice(0, 160));
-  };
-  sock.onclose = e => {
-    clearInterval(beat);
-    log("Closed, code " + e.code + (e.reason ? " " + e.reason.slice(0, 100) : ""));
-    if (document.hidden) { show("Paused", "wait"); return; }
-    if (opened && ++tries <= 6) { show("Reconnecting…", "wait"); retry = setTimeout(connect, 2000 * tries); return; }
-    show(navigator.onLine ? "Not connected" : "No internet", "bad");
-    if (!opened && navigator.onLine) $("setup").hidden = false;
-  };
-}
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) return;
-  if (!ws || ws.readyState > 1) { tries = 0; if (loggedIn()) connect(); }
-  dirty = true;
-});
-setInterval(() => {
-  if (document.hidden) return;
-  if (ws && ws.readyState === 1) {
-    const m = istMin(Date.now()), dow = new Date(Date.now() + 19800000).getUTCDay();
-    const fresh = Date.now() - lastTick < 15000;
-    show(fresh && dow % 6 && m >= 555 && m <= 930 ? "Live" : "Connected", "good");
+  const chosen = list.find(x => x.name === picked1);
+  const pts = list.map(x => x.pts[0]).concat(chosen ? chosen.pts : []);
+  const mx = Math.max(1, ...pts.map(p => Math.abs(p[0]))) * 1.12, my = Math.max(1, ...pts.map(p => Math.abs(p[1]))) * 1.15;
+  const X = v => W / 2 + v / mx * W / 2, Y = v => H / 2 - v / my * H / 2;
+  for (const [q, x, y] of [[0, W / 2, 0], [1, 0, 0], [2, W / 2, H / 2], [3, 0, H / 2]])
+    add("rect", {x, y, width: W / 2, height: H / 2, fill: QUADS[q].color, "fill-opacity": 0.07});
+  add("path", {d: `M0 ${H / 2}H${W}M${W / 2} 0V${H}`, stroke: "#4a5a6c", "stroke-width": 1});
+  const taken = [];
+  for (const [q, x, y, a] of [[0, W - 6, 15, "end"], [1, 6, 15, "start"], [2, W - 6, H - 7, "end"], [3, 6, H - 7, "start"]]) {
+    const t = add("text", {x, y, "text-anchor": a, class: "q"}, QUADS[q].id); t.style.fill = QUADS[q].color;
+    taken.push(a === "end" ? [x - 66, y - 12, x, y + 3] : [x, y - 12, x + 66, y + 3]);
   }
-  if (dirty) draw();
-}, 1000);
-
-/* ---------- login ---------- */
-$("key").value = keep.get("key"); $("client").value = keep.get("client");
-$("login").onclick = () => {
-  const key = $("key").value.trim(), client = $("client").value.trim().toUpperCase();
-  if (!key || !client) { show("Enter key and client ID", "bad"); return; }
-  keep.set("key", key); keep.set("client", client);
-  location.href = LOGIN + "?api_key=" + encodeURIComponent(key) + "&redirect_url=" + encodeURIComponent(HOME) + "&state=terminal";
-};
-$("again").onclick = () => { tries = 0; connect(); };
-$("logout").onclick = () => {
-  if (ws) { ws.onclose = null; ws.close(); }
-  for (const k of ["feed", "feedday", "key", "client"]) keep.del(k);
-  location.replace(location.pathname);
-};
-function clientFromToken(t) {
-  try {
-    const b = t.replace(/^Bearer\s+/i, "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    return JSON.parse(atob(b + "=".repeat((4 - b.length % 4) % 4))).username || "";
-  } catch (e) { return ""; }
+  if (chosen) add("polyline", {points: chosen.pts.map(p => X(p[0]) + "," + Y(p[1])).join(" "), fill: "none", stroke: quadOf(chosen.pts[0]).color, "stroke-width": 2, "stroke-dasharray": "2 4", "stroke-linecap": "round"});
+  for (const x of list) { const a = X(x.pts[0][0]), b = Y(x.pts[0][1]); taken.push([a - 5, b - 5, a + 5, b + 5]); }
+  const far = x => (x === chosen ? 99 : 0) + Math.hypot(x.pts[0][0] / mx, x.pts[0][1] / my);
+  for (const x of [...list].sort((a, b) => far(b) - far(a))) {
+    const [s, m] = x.pts[0], cx = X(s), cy = Y(m), g = add("g", {"data-s": x.name});
+    add("circle", {cx, cy, r: 14, fill: "transparent"}, "", g);
+    add("circle", {cx, cy, r: x === chosen ? 7 : 5, fill: quadOf(x.pts[0]).color, stroke: x === chosen ? "#fff" : "#10151c", "stroke-width": 1.5}, "", g);
+    const label = SHORT[x.name] || x.name, w = label.length * 6 + 2;
+    for (const [lx, ly] of [[cx + 8, cy + 4], [cx - 8 - w, cy + 4], [cx - w / 2, cy - 10], [cx - w / 2, cy + 18]]) {
+      const r = [lx, ly - 10, lx + w, ly + 3];
+      if (r[0] < 2 || r[2] > W - 2 || r[1] < 1 || r[3] > H - 1 || taken.some(k => r[0] < k[2] && r[2] > k[0] && r[1] < k[3] && r[3] > k[1])) continue;
+      const t = add("text", {x: lx, y: ly}, label, g); if (x === chosen) t.style.fill = "#fff";
+      taken.push(r); break;
+    }
+    g.onclick = () => { picked1 = picked1 === x.name ? "" : x.name; drawMap(); };
+  }
+  const line = $("pick"); line.replaceChildren();
+  if (!chosen) line.append(el("span", "note", "Tap a dot to see its name and its path over the last 25 trading days."));
+  else {
+    const b = el("button", "", "See stocks"); b.type = "button"; b.onclick = () => seeStocks(chosen.name);
+    line.append(el("span", "", chosen.name + ": " + quadOf(chosen.pts[0]).id + ", was " + quadOf(chosen.pts[5]).id + " 25 trading days ago"), b);
+  }
 }
-const q = new URLSearchParams(location.search);
-if (location.search) history.replaceState(null, "", location.pathname);
-if (q.has("feed_token") || q.has("auth_token")) {
-  const feed = q.get("feed_token") || "";
-  log(feed ? "LOGIN SUCCESS" : "Login came back without a feed token");
-  if (feed) { keep.set("feed", feed); keep.set("feedday", istDay(Date.now())); }
-  const c = clientFromToken(q.get("auth_token") || "");
-  if (c) keep.set("client", c.toUpperCase());
-}
-draw(); connect(); loadHistory();
-</script>
-</body>
-</html>
+function drawSectors
