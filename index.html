@@ -34,7 +34,7 @@ input:focus-visible,button:focus-visible{outline:2px solid #8fc0ff;outline-offse
 <body>
 <main>
 <h1>Trade Terminal</h1>
-<p class="sub">Live price test. This page only reads prices and cannot place orders.</p>
+<p class="sub">Live price test. This page only reads prices and cannot place orders. Version 2</p>
 
 <section id="setup">
   <h2>Login</h2>
@@ -63,6 +63,7 @@ input:focus-visible,button:focus-visible{outline:2px solid #8fc0ff;outline-offse
 "use strict";
 const FEED = "wss://smartapisocket.angelone.in/smart-stream";
 const LOGIN = "https://smartapi.angelone.in/publisher-login";
+const HOME = "https://mbptl13-cloud.github.io/trade-terminal/";
 const LIST = [
   {ex: 1, token: "99926000", name: "NIFTY 50", market: "NSE"},
   {ex: 3, token: "99919000", name: "SENSEX", market: "BSE"},
@@ -179,7 +180,7 @@ $("login").onclick = () => {
   const key = $("key").value.trim(), client = $("client").value.trim().toUpperCase();
   if (!key || !client) { status("Enter the API key and client ID first", "bad"); return; }
   keep.set("key", key); keep.set("client", client);
-  location.href = LOGIN + "?api_key=" + encodeURIComponent(key) + "&state=terminal";
+  location.href = LOGIN + "?api_key=" + encodeURIComponent(key) + "&redirect_url=" + encodeURIComponent(HOME) + "&state=terminal";
 };
 $("again").onclick = () => { tries = 0; connect(); };
 $("logout").onclick = () => {
