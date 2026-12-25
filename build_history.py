@@ -98,6 +98,32 @@ def state(d):
             round(float(d["High"].iloc[-251:].max()), 2)]
 
 
+def sectors(rows, data):
+    """Where each sector stands against the average of all stocks, now and 5, 10, 15, 20, 25 days ago.
+
+    strength = how far the sector's relative price is above or below its own 50-day average, in %
+    momentum = change in strength over the last 10 trading days
+    """
+    close = pd.DataFrame({x[0]: data[x[0]]["Close"] for x in rows}).sort_index()
+    close = close[close.notna().sum(axis=1) > len(rows) * 0.5].iloc[-160:]
+    move = close.pct_change(fill_method=None).clip(-0.25, 0.25)
+    market = (1 + move.mean(axis=1).fillna(0)).cumprod()
+    groups = {}
+    for x in rows:
+        groups.setdefault(x[2], []).append(x[0])
+    out = []
+    for name, members in groups.items():
+        if len(members) < 5:
+            continue
+        rel = ((1 + move[members].mean(axis=1).fillna(0)).cumprod() / market).ewm(span=5, adjust=False).mean()
+        strength = (rel / rel.rolling(50).mean() - 1) * 100
+        momentum = strength - strength.shift(10)
+        pts = [[round(float(strength.iloc[-1 - k]), 2), round(float(momentum.iloc[-1 - k]), 2)] for k in range(0, 30, 5)]
+        if all(v == v for p in pts for v in p):
+            out.append([name, len(members), pts])
+    return sorted(out, key=lambda x: -x[2][0][0])
+
+
 def main():
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
     universe, stocks = stock_list()
@@ -122,7 +148,8 @@ def main():
     rows.sort(key=lambda x: -x[4][3] * x[4][4])
     os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
     with open(OUT, "w") as f:
-        json.dump({"date": day.isoformat(), "universe": universe, "total": len(stocks), "rows": rows},
+        json.dump({"date": day.isoformat(), "universe": universe, "total": len(stocks),
+                   "sectors": sectors(rows, data), "rows": rows},
                   f, separators=(",", ":"))
     print("Skipped", len(skipped), skipped[:40])
     print(f"HISTORY SUCCESS: {len(rows)} of {len(stocks)} stocks, last day {day}, {os.path.getsize(OUT) // 1024} KB")
