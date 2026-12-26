@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0a1d25">
+<meta name="theme-color" content="#060809">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; connect-src wss://smartapisocket.angelone.in https://raw.githubusercontent.com/mbptl13-cloud/trade-terminal/; img-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <title>Trade Terminal</title>
 <script>try{var t=localStorage.getItem('tt_theme')}catch(e){}document.documentElement.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'</script>
 <style>
 :root{--ease:cubic-bezier(.2,.8,.2,1);color-scheme:dark;
---deep:#0a1d25;--deck:#0f2832;--rise:#17394a;--line:#2a4b58;--edge:#4a7281;--ink:#edf6f5;--soft:#a9c4c9;--up:#4adea8;--down:#f4736d;--upbg:rgba(74,222,168,.16);--dnbg:rgba(244,115,109,.17);
---bo:#d08e0e;--tc:#4c9bf0;--rs:#cc4fae;--sec:#8fb3bb;--ready:#93c6ff;--warnbg:#3a2f12;--warn:#ffe2a6;--shade:rgba(4,14,18,.72)}
+--deep:#060809;--deck:#0f1315;--rise:#1c2327;--line:#272f33;--edge:#5a686f;--ink:#f1f4f4;--soft:#a7b2b6;--up:#4adea8;--down:#f4736d;--upbg:rgba(74,222,168,.16);--dnbg:rgba(244,115,109,.17);
+--bo:#d08e0e;--tc:#4c9bf0;--rs:#cc4fae;--sec:#8fb3bb;--ready:#93c6ff;--l1:#e3b341;--l2:#4aa3ff;--l3:#a98bff;--l4:#ff8fc7;--l5:#ff9d66;--warnbg:#2c230c;--warn:#ffe2a6;--shade:rgba(0,0,0,.76)}
 :root[data-theme=light]{color-scheme:light;
 --deep:#e8eff1;--deck:#fff;--rise:#dce7ea;--line:#c3d2d7;--edge:#7d99a3;--ink:#0b2530;--soft:#47626c;--up:#08784a;--down:#c2302c;--upbg:rgba(8,120,74,.12);--dnbg:rgba(194,48,44,.11);
---bo:#a86e00;--tc:#1d6ad0;--rs:#b02f92;--sec:#4d7480;--ready:#1d6ad0;--warnbg:#fff0cc;--warn:#5a3d00;--shade:rgba(11,37,48,.45)}
+--bo:#a86e00;--tc:#1d6ad0;--rs:#b02f92;--sec:#4d7480;--ready:#1d6ad0;--l1:#a87800;--l2:#1d6ad0;--l3:#6a45d1;--l4:#c22f7f;--l5:#c4540f;--warnbg:#fff0cc;--warn:#5a3d00;--shade:rgba(11,37,48,.45)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:var(--deep);scrollbar-color:var(--line) transparent}
@@ -48,12 +48,13 @@ h1{font-size:15px;font-weight:600;font-stretch:120%;margin-right:auto}
 /* the names of the views are the headline: the open one grows wider and heavier */
 .subs{display:flex;align-items:baseline;gap:18px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:12px 16px 0}
 .subs::-webkit-scrollbar{display:none}
-.subs button{flex:none;display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.1;font-weight:500;font-stretch:82%;color:var(--soft);white-space:nowrap;transition:font-size .34s var(--ease),font-stretch .34s var(--ease),font-weight .34s var(--ease),color .2s}
-.subs button[aria-selected=true]{font-size:27px;font-weight:700;font-stretch:116%;color:var(--ink)}
+.subs button{flex:none;display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.1;font-weight:500;font-stretch:82%;color:var(--soft);white-space:nowrap;padding-bottom:6px;border-bottom:3px solid transparent;transition:border-color .3s,font-size .34s var(--ease),font-stretch .34s var(--ease),font-weight .34s var(--ease),color .2s}
+.subs button[aria-selected=true]{font-size:27px;font-weight:700;font-stretch:116%;color:var(--ink);border-bottom-color:var(--ul)}
+#s-scan{--ul:var(--l1)}#s-watch{--ul:var(--tone)}#s-index{--ul:var(--l2)}#s-sector{--ul:var(--l3)}#s-ipo{--ul:var(--l4)}#s-mcx{--ul:var(--l5)}
 .subs .sq{width:12px;height:12px}.subs [aria-selected=true] .sq{width:16px;height:16px}
-.subs .plus{font-size:15px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.subs .plus{border-bottom:0;padding-bottom:0;font-size:15px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
 .sq{flex:none;display:inline-block;width:11px;height:11px;background:var(--c);transition:width .3s,height .3s}
-.lead{display:grid;grid-template-columns:1fr auto;align-items:end;gap:2px 14px;padding-left:12px;margin-top:4px;border-left:5px solid var(--tone);transition:border-color .3s}
+.lead{display:grid;grid-template-columns:1fr auto;align-items:end;gap:2px 14px;padding-left:12px;margin-top:12px;border-left:5px solid var(--tone);transition:border-color .3s}
 .lead p{font-size:14.5px;color:var(--soft);max-width:64ch}
 .tally{font-size:25px;line-height:1.05;font-weight:700;font-stretch:90%;text-align:right;white-space:nowrap}
 .tally small{font-size:14px;font-weight:400;color:var(--soft)}
@@ -271,7 +272,7 @@ dialog p{font-size:14.5px;color:var(--soft);margin-top:6px}dialog p.down{color:v
   <section id="s-sector" role="tabpanel" aria-labelledby="t-sector" hidden></section>
   <section id="s-ipo" role="tabpanel" aria-labelledby="t-ipo" hidden></section>
   <section id="s-mcx" role="tabpanel" aria-labelledby="t-mcx" hidden></section>
-  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 11</p>
+  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 13</p>
 </div>
 <nav class="dock"><div role="tablist"><i></i>
   <button id="t-scan" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Scanners</button>
@@ -1454,7 +1455,7 @@ function openView(name) {
 for (const t of VIEWS) $("t-" + t).onclick = () => openView(t);
 const ICON = {dark: "M12 4V2M12 22v-2M4 12H2M22 12h-2M6 6L4.700 4.700M19.300 19.300L18 18M18 6l1.300-1.300M4.700 19.300L6 18M12 7.500a4.500 4.500 0 100 9 4.500 4.500 0 000-9z", light: "M20 14.500A8.500 8.500 0 019.500 4a8.500 8.500 0 1010.500 10.500z"};
 function paintTheme(t) {
-  root.dataset.theme = t; if (!gl.hidden) liveGlobal(true); document.querySelector("meta[name=theme-color]").content = t === "light" ? "#e8eff1" : "#0a1d25";
+  root.dataset.theme = t; if (!gl.hidden) liveGlobal(true); document.querySelector("meta[name=theme-color]").content = t === "light" ? "#e8eff1" : "#060809";
   $("theme").replaceChildren(v("svg", {viewBox: "0 0 24 24"}, v("path", {d: ICON[t]}))); $("theme").setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
 }
 paintTheme(root.dataset.theme);
