@@ -132,6 +132,16 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-
 .squeeze i{position:absolute;inset:0 auto 0 0;background:var(--tc);transition:width .5s var(--ease)}
 .squeeze u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 
+/* one index: change buttons and the tab for its stocks */
+.cxval{text-align:left;margin-top:8px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.trio button{display:flex;flex-direction:column;gap:1px;min-height:52px;padding:7px 10px;text-align:left;background:var(--deck);border:1px solid var(--line);font-size:13.5px;color:var(--soft);transition:background .25s,border-color .25s}
+.trio b{font-size:17px;font-weight:600;color:var(--ink)}.trio b.up{color:var(--up)}.trio b.down{color:var(--down)}
+.trio button[aria-pressed=true]:not(:disabled){border-color:var(--ink);background:var(--rise);color:var(--ink)}
+.cxval small.up{color:var(--up);font-weight:600}.cxval small.down{color:var(--down);font-weight:600}
+.cxtabs{margin:14px 0 12px}.cxtabs button{flex:1;min-height:46px;font-size:16px;text-align:center}
+.cxlists{margin-top:4px}
+
 /* live global prices */
 .part{margin:22px 0 0;font-size:21px;font-weight:700;font-stretch:112%}
 .shut{margin-top:4px;font-size:15px;max-width:64ch}
@@ -245,7 +255,7 @@ dialog p{font-size:14.5px;color:var(--soft);margin-top:6px}dialog p.down{color:v
   <section id="s-sector" role="tabpanel" aria-labelledby="t-sector" hidden></section>
   <section id="s-ipo" role="tabpanel" aria-labelledby="t-ipo" hidden></section>
   <section id="s-mcx" role="tabpanel" aria-labelledby="t-mcx" hidden></section>
-  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 9</p>
+  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 10</p>
 </div>
 <nav class="dock"><div role="tablist"><i></i>
   <button id="t-scan" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Scanners</button>
@@ -276,7 +286,7 @@ const FEED = "wss://smartapisocket.angelone.in/smart-stream";
 const LOGIN = "https://smartapi.angelone.in/publisher-login";
 const HOME = "https://mbptl13-cloud.github.io/trade-terminal/";
 const HISTORY = "https://raw.githubusercontent.com/mbptl13-cloud/trade-terminal/main/data/history.json";
-const PER_SOCKET = 980, SHOW = 100;
+const PER_SOCKET = 980, SOCKETS = 3, SHOW = 100, ALLNSE = "All NSE stocks";
 
 /* ---------- small helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -329,6 +339,7 @@ const LIB = {
   trend: {say: "EMA trend", multi: EMAS, def: ["p20", "20-50", "50-100", "50-200"], name: () => "EMA trend", test: (x, n) => n.length > 0 && n.every(k => EMAS[k][1](x))},
   vol: {say: "Volume is more than this many times its 20-day average", unit: "×", def: 2, name: n => "Volume " + n + "×", test: (x, n) => x.v > x.avg * n},
   turn: {say: "Value traded today is at least", unit: "₹ cr", def: 100, name: n => "₹" + n + " cr traded", test: (x, n) => x.c * x.v >= n * 1e7},
+  liq: {say: "Average value traded per day is at least", unit: "₹ cr", def: 5, name: n => "₹" + n + " cr a day", test: (x, n) => x.avg * x.c >= n * 1e7},
   strong: {say: "Price is at least this far up the day's range", unit: "%", def: 50, name: n => n === 50 ? "Upper half of day" : "Top " + (100 - n) + "% of day", test: (x, n) => x.c >= (x.h - x.l) * n / 100 + x.l},
   high: {say: "Price is within this distance of the 52-week high", unit: "%", def: 25, name: n => "Within " + n + "% of high", test: (x, n) => x.c > x.top * (1 - n / 100)},
   up: {say: "Up today by at least", unit: "%", def: 5, name: n => "Up " + n + "%", test: (x, n) => x.chg >= n},
@@ -344,12 +355,16 @@ const LIB = {
   pmin: {say: "Price is at least", unit: "₹", def: 100, name: n => "Price ₹" + n + "+", test: (x, n) => x.c >= n},
   pmax: {say: "Price is no more than", unit: "₹", def: 5000, name: n => "Price up to ₹" + n, test: (x, n) => x.c <= n}
 };
-const BASE = {bo: ["trend", "vol", "turn", "strong", "high", "up"], rs: ["top", "idx", "grp", "quad"]};
+const BASE = {bo: ["trend", "vol", "turn", "strong", "high", "up"], rs: ["top", "idx", "grp", "quad", "liq"]};
 const fresh = which => BASE[which].map(id => ({id, v: LIB[id].def, on: true}));
 const conds = {};
 for (const w of ["bo", "rs"]) { const c = keep.json("cond_" + w, null); conds[w] = Array.isArray(c) ? c.filter(z => LIB[z.id]) : fresh(w); }
 const saveConds = w => keep.save("cond_" + w, conds[w]);
-const TCDEF = {max: 3, smaller: 25, near: 2, round: 1, use: ["e20", "e50", "swing", "round"]};
+if (!keep.get("whole")) { /* the scanners now cover every NSE stock, so RS needs a floor on how much a stock trades */
+  if (keep.get("cond_rs") && !conds.rs.some(c => c.id === "liq")) { conds.rs.push({id: "liq", v: LIB.liq.def, on: true}); saveConds("rs"); }
+  keep.set("whole", "1");
+}
+const TCDEF = {max: 3, smaller: 25, near: 2, round: 1, liq: 5, use: ["e20", "e50", "swing", "round"]};
 let tcs = {...TCDEF, max: Number(keep.get("range")) || 3, ...keep.json("tight", {})}, tcFrom = keep.get("tcfrom") || "lists";
 const SUPPORT = {e20: "EMA 20", e50: "EMA 50", swing: "Past swing low", round: "Round number"};
 const QUADS = [
@@ -383,10 +398,11 @@ async function loadHistory() {
     const r = await fetch(HISTORY, {cache: "no-cache"});
     if (!r.ok) throw new Error(r.status === 404 ? "not ready" : "HTTP " + r.status);
     const j = await r.json();
-    hist = {date: j.date, made: j.made || "", days: j.days || [], full: !!j.days, v8: !!j.idx, groups: j.groups || {},
+    const cons = new Map(Object.entries(j.cons || {}).map(([n, t]) => [n, t.split(" ")])), main = new Set(cons.get(j.main) || []);
+    hist = {cons, v10: !!j.cons, date: j.date, made: j.made || "", days: j.days || [], full: !!j.days, v8: !!j.idx, groups: j.groups || {},
       indices: (j.indices || []).map(a => ({name: a[0], c: a[1], chg: a[2], r: a[3]})),
       sectors: (j.sectors || []).map(a => ({name: a[0], n: a[1], pts: a[2]})),
-      rows: j.rows.map(a => ({sym: a[0], name: a[1], ind: a[2], token: String(a[3]),
+      rows: j.rows.map(a => ({sym: a[0], name: a[1], ind: a[2], token: String(a[3]), id: "1:" + a[3], main: !main.size || main.has(a[0]),
         bar: {o: a[4][0], h: a[4][1], l: a[4][2], c: a[4][3], v: a[4][4]}, before: pack(a[5]), after: pack(a[6]),
         rs: a[7] ? a[7][0] : null, r: a[7] ? a[7].slice(1) : null, raw: a[8] || null})),
       idx: new Map((j.idx || []).map(a => ["n:" + a[0], {id: "n:" + a[0], name: a[0], group: a[1], token: a[2] ? String(a[2]) : "", ex: a[0] === "Sensex" ? 3 : 1, k: a[3], chg: a[4]}])),
@@ -431,7 +447,7 @@ function isNewDay(t, s) {
   return !(same(t.o, s.bar.o) && same(t.h, s.bar.h) && same(t.l, s.bar.l) && Math.abs(t.v - s.bar.v) <= s.bar.v * 0.2);
 }
 function numbers(s) {
-  const t = ticks.get("1:" + s.token), live = isNewDay(t, s);
+  const t = ticks.get(s.id), live = isNewDay(t, s);
   const base = live ? s.after : s.before, bar = live ? t : s.bar;
   const prev = live && t.pc > 0 ? t.pc : base.c;
   if (live && Math.abs(prev / base.c - 1) > 0.12) return null; /* split or bonus today: history isn't adjusted yet */
@@ -483,6 +499,10 @@ const isLiveIndex = (t, last) => t && t.c > 0 && istDay(t.at) > hist.date && ist
 function item(id) {
   if (id.startsWith("n:")) {
     const i = hist.idx.get(id); if (!i) return null;
+    if (i.name === ALLNSE) { /* every NSE stock counts the same */
+      const live = liveCount > 0, k = i.k, last = k[k.length - 1], at = n => k[k.length - (live ? n : n + 1)], day = now.size ? marketDay : i.chg, c = live ? last * (1 + day / 100) : last;
+      return {id, name: i.name, c, text: ups.toLocaleString("en-IN") + " up", live, can: true, day, week: move(c, at(5)), month: move(c, at(21)), k: live ? [...k, c] : k, note: live ? "" : "Close " + niceDay(hist.date)};
+    }
     const k = i.k, last = k[k.length - 1], t = i.token ? ticks.get(i.ex + ":" + i.token) : null, live = isLiveIndex(t, last), at = n => k[k.length - (live ? n : n + 1)];
     const c = live ? t.c : last;
     return {id, name: i.name, c, live, can: !!i.token, day: live ? move(c, t.pc > 0 ? t.pc : last) : i.chg, week: move(c, at(5)), month: move(c, at(21)), k: live ? [...k, c] : k, note: live ? "" : "Close " + niceDay(hist.date)};
@@ -494,7 +514,7 @@ function item(id) {
   }
   const l = id.startsWith("l:") ? lists.find(z => z.id === id.slice(2)) : null, name = id.slice(2);
   if (id.startsWith("l:") && !l) return null;
-  const part = l ? l.syms.map(quote).filter(x => x && x.chg !== null) : [...now.values()].filter(x => x.s.ind === name);
+  const part = l ? l.syms.map(quote).filter(x => x && x.chg !== null) : [...now.values()].filter(x => x.s.main && x.s.ind === name);
   if (!part.length && !l) return null;
   const avg = f => { const a = part.map(f).filter(n => n !== null && n !== undefined); return a.length ? mean(a) : null; };
   return {id, name: l ? l.name : name, color: l && l.color, sub: "Average of " + plural(part.length, "stock"), part, c: null, live: part.some(x => x.live), can: true,
@@ -509,40 +529,50 @@ function contract([code, n]) {
 }
 
 /* ---------- work out every stock ---------- */
-let per = {bo: [], rs: []}, liveCount = 0, oddCount = 0, secDay = {}, ups = 0, downs = 0;
+let per = {bo: [], rs: []}, liveCount = 0, oddCount = 0, secDay = {}, ups = 0, downs = 0, marketDay = 0, rules = "";
 let bench = keep.get("bench") || "Nifty 50";
+function judge(s, idx, idxMove, grp) {
+  const x = numbers(s); if (!x) return null;
+  const own = blend(s.r);
+  x.idx = idx; x.ahead = own !== null && idxMove !== null ? own - idxMove : null;
+  x.over = own !== null && grp[s.ind] !== undefined && grp[s.ind] !== null ? own - grp[s.ind] : null;
+  x.quad = hist.quad.get(s.ind); x.miss = {}; x.got = {};
+  for (const w of ["bo", "rs"]) {
+    x.got[w] = conds[w].map(c => LIB[c.id].test(x, c.v));
+    x.miss[w] = conds[w].filter((c, i) => c.on && !x.got[w][i]);
+    x[w] = conds[w].some(c => c.on) && !x.miss[w].length;
+  }
+  if (hist.full) x.tc = tight(x);
+  return x;
+}
 function work() {
-  now = new Map(); liveCount = oddCount = ups = downs = 0; secDay = {};
+  now = new Map(); liveCount = oddCount = ups = downs = 0; secDay = {}; let sum = 0;
   for (const w of ["bo", "rs"]) per[w] = conds[w].map(() => 0);
-  const idx = hist.indices.find(i => i.name === bench) || hist.indices[0], idxMove = idx ? blend(idx.r) : null, grp = {}, mine = watched();
-  for (const g in hist.groups) grp[g] = blend(hist.groups[g]);
+  const idx = hist.indices.find(i => i.name === bench) || hist.indices[0], idxMove = idx ? blend(idx.r) : null, grp = {}, mine = watched(), t0 = Date.now();
+  /* a stock is judged again only when its price moved, or when a rule or the time of day changed */
+  const key = JSON.stringify([conds, tcs, idx && idx.name, istDay(t0), istMin(t0) >= 555, istMin(t0) >= 930]), again = key !== rules; rules = key;
+  if (again) for (const g in hist.groups) grp[g] = blend(hist.groups[g]);
+  if (again) hist.grp = grp;
   for (const s of hist.rows) {
-    const x = numbers(s);
+    const t = ticks.get(s.id);
+    if (again || s.seen !== t || s.x === undefined) { s.seen = t; s.x = judge(s, idx, idxMove, hist.grp); }
+    const x = s.x;
     if (!x) { oddCount++; continue; }
     if (x.live) liveCount++;
     if (x.chg > 0) ups++; else if (x.chg < 0) downs++;
-    const own = blend(s.r);
-    x.idx = idx; x.ahead = own !== null && idxMove !== null ? own - idxMove : null;
-    x.over = own !== null && grp[s.ind] !== undefined && grp[s.ind] !== null ? own - grp[s.ind] : null;
-    x.quad = hist.quad.get(s.ind); x.miss = {}; x.got = {};
-    for (const w of ["bo", "rs"]) {
-      x.got[w] = conds[w].map((c, i) => { const ok = LIB[c.id].test(x, c.v); if (ok) per[w][i]++; return ok; });
-      x.miss[w] = conds[w].filter((c, i) => c.on && !x.got[w][i]);
-      x[w] = conds[w].some(c => c.on) && !x.miss[w].length;
-    }
+    sum += Math.max(-25, Math.min(25, x.chg));
+    for (const w of ["bo", "rs"]) for (let i = 0; i < x.got[w].length; i++) if (x.got[w][i]) per[w][i]++;
     x.mine = mine.has(s.sym);
-    if (hist.full) {
-      x.tc = tight(x);
-      if (x.mine) {
-        const was = states.get(s.sym), is = x.tc && x.tc.st;
-        if (was === "ready" && is === "go") toast(s.sym + " crossed " + inr(x.tc.hi) + ", the high of its tight candle", true);
-        states.set(s.sym, is);
-      }
+    if (x.mine && hist.full) {
+      const was = states.get(s.sym), is = x.tc && x.tc.st;
+      if (was === "ready" && is === "go") toast(s.sym + " crossed " + inr(x.tc.hi) + ", the high of its tight candle", true);
+      states.set(s.sym, is);
     }
     const g = secDay[s.ind] = secDay[s.ind] || {sum: 0, n: 0, bo: 0, rs: 0};
-    g.sum += x.chg; g.n++; if (x.bo) g.bo++; if (x.rs) g.rs++;
+    if (s.main) { g.sum += x.chg; g.n++; } if (x.bo) g.bo++; if (x.rs) g.rs++;
     now.set(s.sym, x);
   }
+  marketDay = now.size ? sum / now.size : 0;
 }
 
 /* ---------- what is open ---------- */
@@ -577,7 +607,7 @@ function lead() {
   const p = h("p"), n = h("div", {className: "tally"}), warn = h("p", {className: "warn", hidden: true});
   return {el: [h("div", {className: "lead"}, p, n), warn], p, n, warn};
 }
-function tally(box, n, of) { const t = n + " " + of; if (box.t !== t) { box.t = t; box.replaceChildren(String(n), h("small", {}, " " + of)); } }
+function tally(box, n, of) { n = n.toLocaleString("en-IN"); of = of.replace(/\d{4,}/, z => Number(z).toLocaleString("en-IN")); const t = n + " " + of; if (box.t !== t) { box.t = t; box.replaceChildren(n, h("small", {}, " " + of)); } }
 function switcher(options, get, set) {
   const box = h("div", {className: "switch"}), all = options.map(([id, text]) => { const b = btn("", text, () => { set(id); }); box.append(b); return [id, b]; });
   return {el: box, draw: () => all.forEach(([id, b]) => press(b, get() === id))};
@@ -622,11 +652,12 @@ function staleness() {
   let gap = 0;
   for (let d = Date.parse(hist.date) + 864e5; d < Date.parse(istDay(Date.now())); d += 864e5) if (new Date(d).getUTCDay() % 6) gap++;
   return [gap > 2 ? "Daily data is old. Run Daily history in GitHub Actions." : "",
-    oddCount ? plural(oddCount, "stock is", "stocks are") + " left out today because of a split, bonus or very large gap." : ""].filter(Boolean).join(" ");
+    oddCount ? plural(oddCount, "stock is", "stocks are") + " left out today because of a split, bonus or very large gap." : "",
+    pool.some(p => p.full) ? "Angel One allows 3 connections at a time, so some smaller stocks show their last close. Close the terminal on your other device to get them live." : ""].filter(Boolean).join(" ");
 }
-const PREPARING = "New data is being prepared. It's ready about 5 minutes after you upload build_history.py. Then refresh this page.";
+const PREPARING = "New data is being prepared. It's ready about 15 minutes after you upload build_history.py. Then refresh this page.";
 function warnLine(l, need) { const w = hist && !need ? PREPARING : staleness(); setText(l.warn, w); l.warn.hidden = !w; }
-const basis = () => !hist ? problem : liveCount ? "Live prices for " + liveCount + " of " + hist.rows.length + " stocks." : "Closing prices of " + niceDay(hist.date, true) + ".";
+const basis = () => !hist ? problem : liveCount ? "Live prices for " + liveCount.toLocaleString("en-IN") + " of " + hist.rows.length.toLocaleString("en-IN") + " NSE stocks." : "Closing prices of " + niceDay(hist.date, true) + ".";
 
 /* ---------- small drawings ---------- */
 function spark(svg, k, W, H) {
@@ -649,7 +680,7 @@ const BOOK = "M5 2h14v19l-7-5-7 5z";
 
 /* ---------- a stock row, updated in place ---------- */
 function makeRow(kind, sym) {
-  const s = quote(sym).s, r = {}, saver = kind === "bo" || kind === "wl";
+  const s = quote(sym).s, r = {}, saver = kind === "bo" || kind === "wl" || kind === "cx";
   if (saver) { r.first = btn("save", "", () => saveSheet(sym), {"aria-label": "Save " + sym + " to a watchlist"}); r.first.append(v("svg", {viewBox: "0 0 24 24"}, v("path", {d: BOOK}))); }
   else r.first = h("span", {className: "key" + (kind === "rs" ? "" : " small")});
   r.g = v("svg", {viewBox: "0 0 16 44", class: "candle", "aria-hidden": "true"});
@@ -674,11 +705,12 @@ function updateRow(li, x, ctx) {
   if (r.last && x.c && r.last !== x.c) { r.px.className = "px " + (x.c > r.last ? "hi" : "lo"); setTimeout(() => { r.px.className = "px"; }, 60); }
   r.last = x.c;
   setText(r.px, x.c === null ? "–" : inr(x.c));
-  setText(r.chg, x.chg === null || x.chg === undefined ? "–" : pct(x.chg)); r.chg.className = "chg" + (x.chg === null || x.chg === undefined ? "" : " " + tone(x.chg));
+  const ch = ctx.change ? ctx.change(x) : x.chg, none = ch === null || ch === undefined;
+  setText(r.chg, none ? "–" : pct(ch)); r.chg.className = "chg" + (none ? "" : " " + tone(ch));
   const mine = inLists(s.sym), sig = mine.map(l => l.color).join();
   if (r.sig !== sig + s.sym) {
     r.sig = sig + s.sym; r.sq.replaceChildren(s.sym, ...mine.map(l => square(l.color)));
-    if (kind === "bo" || kind === "wl") r.first.firstChild.style.setProperty("--c", mine.length ? mine[0].color : "");
+    if (kind === "bo" || kind === "wl" || kind === "cx") r.first.firstChild.style.setProperty("--c", mine.length ? mine[0].color : "");
   }
   if (r.key !== key) {
     r.key = key; glyph(x, r.g);
@@ -711,7 +743,7 @@ function updateRow(li, x, ctx) {
     f.push(fact("Issue", "₹" + inr(i.issue, i.issue % 1 ? 2 : 0)), fact("Listed", niceDay(i.listed, false, true)));
     if (i.c1) f.push(fact("First day", pct(move(i.c1, i.issue), 1), tone(i.c1 - i.issue)));
     if (i.top && x.c) f.push(fact("Off high", Math.max(0, (1 - x.c / Math.max(i.top, x.h || 0)) * 100).toFixed(0) + "%"));
-  } else if (x.extra) f.push(h("span", {}, x.c === null ? "Log in to see its live price" : s.ind === "NSE" ? "Not in the screened list" : s.ind));
+  } else if (x.extra) f.push(h("span", {}, x.c === null ? "Log in to see its live price" : s.ind === "NSE" ? "Not in the scanners" : s.ind));
   else f.push(fact("RS", s.rs === null ? "–" : String(s.rs)), fact("Vol", (x.v / x.avg).toFixed(1) + "×"), fact("Week", since(x, 5) === null ? "–" : pct(since(x, 5), 1), tone(since(x, 5) || 0)), fact("Month", since(x, 21) === null ? "–" : pct(since(x, 21), 1), tone(since(x, 21) || 0)));
   r.facts.replaceChildren(...f);
   if (!x.extra) {
@@ -780,8 +812,8 @@ function reader(svg, W, X, find, y1, y2, show) {
   const at = e => { const q = svg.getBoundingClientRect(), i = find((e.clientX - q.left) / q.width * W), x = X(i); if (x === null) return; line.setAttribute("d", `M${x} ${y1}V${y2}`); line.setAttribute("visibility", "visible"); show(i); };
   svg.onpointermove = at; svg.onpointerdown = at;
 }
-function lineChart(k, read, dates) {
-  const W = 360, H = 170, lo = Math.min(...k), hi = Math.max(...k), X = i => 4 + i / (k.length - 1) * (W - 8), Y = n => 10 + (hi - n) / (hi - lo || 1) * (H - 34), c = k[k.length - 1] >= k[0] ? "var(--up)" : "var(--down)";
+function lineChart(k, read, dates, tall) {
+  const W = 360, H = tall || 170, lo = Math.min(...k), hi = Math.max(...k), X = i => 4 + i / (k.length - 1) * (W - 8), Y = n => 10 + (hi - n) / (hi - lo || 1) * (H - 34), c = k[k.length - 1] >= k[0] ? "var(--up)" : "var(--down)";
   const d = k.map((n, i) => (i ? "L" : "M") + X(i) + " " + Y(n)).join("");
   const svg = v("svg", {viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": "Last " + k.length + " closing values"},
     v("path", {d: d + `L${W - 4} ${H - 18}L4 ${H - 18}Z`, fill: c, "fill-opacity": .13}), v("path", {d, fill: "none", stroke: c, "stroke-width": 2, "stroke-linejoin": "round"}),
@@ -799,9 +831,9 @@ function check(text, small, on, change, color) {
 }
 function setIn(l, sym, yes) { l.syms = l.syms.filter(s => s !== sym); if (yes) l.syms.push(sym); saveLists(); }
 function saveSheet(sym) {
-  const s = quote(sym).s;
+  const s = quote(sym).s, from = cx.id; if (from) { cx.top = $("sheet").scrollTop; cx.id = ""; }
   sheet("Save " + sym, h("p", {}, s.name), h("div", {style: "margin-top:12px"}, ...lists.map(l => check(l.name, plural(l.syms.length, "stock"), l.syms.includes(sym), yes => { setIn(l, sym, yes); toast(sym + (yes ? " added to " : " removed from ") + l.name); }, l.color))),
-    h("div", {className: "acts"}, btn("btn main", "Done", closeSheet), btn("btn", "New watchlist", () => listSheet(null, sym))));
+    h("div", {className: "acts"}, btn("btn main", from ? "Back to " + from.slice(2) : "Done", () => from ? indexSheet(from, true) : closeSheet()), btn("btn", "New watchlist", () => listSheet(null, sym))));
 }
 function listSheet(l, withSym) {
   const edit = !!l, draft = l ? {...l} : {id: uid(), name: "", color: COLORS.find(c => !lists.some(z => z.color === c)) || COLORS[0], syms: withSym ? [withSym] : []};
@@ -854,7 +886,7 @@ function condSheet(w) {
 function tightSheet() {
   const save = () => { keep.save("tight", tcs); for (const s of hist ? hist.rows : []) s.pd = s.pn = null; states.clear(); draw(); };
   const field = (key, text, unit) => { const i = h("input", {type: "number", step: "any", inputMode: "decimal", value: String(tcs[key]), "aria-label": text}); i.onchange = () => { const n = parseFloat(i.value); if (isFinite(n) && n >= 0) { tcs[key] = n; save(); } else i.value = tcs[key]; }; return h("div", {className: "cond"}, h("span"), h("span", {}, text), h("span", {className: "val"}, i, unit)); };
-  sheet("Tight candle settings", h("p", {}, "Results change as you edit."), field("max", "Day's high to low is no more than", "%"), field("smaller", "Smaller than its 10-day average by at least", "%"), field("near", "Low is this close to an EMA or swing low", "%"), field("round", "Low is this close to a round number", "%"),
+  sheet("Tight candle settings", h("p", {}, "Results change as you edit."), field("max", "Day's high to low is no more than", "%"), field("smaller", "Smaller than its 10-day average by at least", "%"), field("near", "Low is this close to an EMA or swing low", "%"), field("round", "Low is this close to a round number", "%"), field("liq", "With All NSE stocks: average value traded per day is at least", "₹ cr"),
     h("h3", {}, "Supports to check"), ...Object.keys(SUPPORT).map(k => check(SUPPORT[k], "", tcs.use.includes(k), yes => { tcs.use = tcs.use.filter(z => z !== k); if (yes) tcs.use.push(k); save(); })),
     h("div", {className: "acts"}, btn("btn main", "Done", closeSheet), btn("btn", "Reset to original", () => { tcs = {...TCDEF, use: [...TCDEF.use]}; save(); tightSheet(); })));
 }
@@ -867,7 +899,7 @@ function pickBox(groups, has, toggle) {
   return h("div", {}, h("div", {style: "margin-top:12px"}, q), box);
 }
 const ixAll = () => {
-  const n = [...hist.idx.values()], w = [...hist.world.values()], one = i => ({id: i.id, name: i.name, small: i.id[0] === "w" ? i.group : i.token ? "Live" : "Closing value"});
+  const n = [...hist.idx.values()], w = [...hist.world.values()], one = i => ({id: i.id, name: i.name, small: i.id[0] === "w" ? i.group : i.token || i.name === ALLNSE ? "Live" : "Closing value"});
   return [["Major Indian", n.filter(i => i.group === "major").map(one)], ["Sectoral", n.filter(i => i.group === "sector").map(one)], ["Global and commodities", w.map(one)], ["Themes and strategies", n.filter(i => i.group === "theme").map(one)]];
 };
 const saveIx = () => { keep.save("ixlists", ixlists); draw(); };
@@ -879,13 +911,46 @@ function ixSheet(l) {
       edit ? btn("btn bad", "Delete list", () => { ixlists = ixlists.filter(z => z !== l); setSub("index", "major"); saveIx(); closeSheet(); toast(l.name + " deleted"); }) : null),
     pickBox(ixAll(), id => l.items.includes(id), (id, yes) => { l.items = l.items.filter(z => z !== id); if (yes) l.items.push(id); if (edit) saveIx(); }));
 }
-function indexSheet(id) {
+/* one index: its chart, and under it the stocks inside it */
+const cx = {id: "", tab: "stocks", sort: "up", q: "", n: SHOW, top: 0};
+cx.val = h("div", {className: "tally cxval"}); cx.note = h("p"); cx.trio = h("div", {className: "trio"}); cx.page = h("div"); cx.lists = h("div", {className: "cxlists"});
+cx.trioB = [["day", "Day"], ["week", "Week"], ["month", "Month"]].map(([k, n]) => { const v = h("b"), b = btn("", "", () => { period = k; keep.set("period", k); draw(); }); b.append(h("span", {}, n), v); cx.trio.append(b); return {k, b, v}; });
+cx.tabs = switcher([["stocks", "Stocks"], ["lists", "Add to my list"]], () => cx.tab, x => { cx.tab = x; draw(); }); cx.tabs.el.classList.add("cxtabs");
+cx.br = h("div", {className: "breadth"}, h("i", {style: "background:var(--up)"}), h("i", {style: "background:var(--down)"})); cx.k2 = h("div", {className: "key2"});
+cx.find = h("input", {type: "search", placeholder: "Search these stocks", autocomplete: "off", spellcheck: false, "aria-label": "Search these stocks", oninput: () => { cx.q = cx.find.value; draw(); }});
+cx.by = switcher([["up", "Top gain"], ["down", "Top loss"], ["rs", "RS"], ["turn", "Traded"]], () => cx.sort, x => { cx.sort = x; cx.n = SHOW; draw(); });
+cx.none = h("p", {className: "none"}); cx.list = h("ol", {className: "list"}); cx.more = btn("btn", "Show more", () => { cx.n += SHOW; draw(); }, {style: "margin-top:14px"});
+cx.page.append(cx.br, cx.k2, h("div", {className: "search one"}, cx.find), h("div", {className: "bar"}, cx.by.el), cx.none, cx.list, cx.more);
+$("sheet").addEventListener("close", () => { cx.id = ""; });
+const inside = name => name === ALLNSE ? [...now.values()] : (hist.cons.get(name) || []).map(quote).filter(Boolean);
+const changeOf = x => period === "day" ? x.chg : x.s.raw ? since(x, period === "week" ? 5 : 21) : null;
+function indexSheet(id, back) {
   const i = item(id); if (!i) return;
-  const read = h("p", {className: "read"}, "Touch the chart to read a value."), dates = id[0] === "n" && hist.days.length ? hist.days.slice(-(hist.idx.get(id).k.length)) : null;
-  sheet(i.name, h("div", {className: "tally", style: "text-align:left;margin-top:8px"}, inr(i.c)), h("p", {}, i.live ? "Live" : id[0] === "w" ? "Last value from " + i.note + ", updated " + madeAt() : i.note + (i.can ? "" : ". Angel One's live feed doesn't cover this index")),
-    i.k.length > 2 ? lineChart(i.k, read, dates) : null, read,
-    h("div", {className: "indexes"}, ...[["Day", i.day], ["Week", i.week], ["Month", i.month]].map(([n, x]) => h("div", {className: "check"}, h("span", {}, n), h("b", {className: x === null ? "" : tone(x)}, x === null ? "–" : pct(x))))),
-    h("h3", {}, "Add to a list"), ...ixlists.map(l => check(l.name, "", l.items.includes(id), yes => { l.items = l.items.filter(z => z !== id); if (yes) l.items.push(id); saveIx(); })));
+  const has = id[0] === "n" && i.name !== "India VIX";
+  if (!back) { Object.assign(cx, {tab: "stocks", q: "", n: SHOW, top: 0}); for (const k of [...opened]) if (k.startsWith("cx")) opened.delete(k); }
+  cx.find.value = cx.q; cx.has = has; cx.tabs.el.hidden = !has;
+  const read = h("p", {className: "read"}, "Touch the chart to read a value."), dates = has && hist.days.length ? hist.days.slice(-(hist.idx.get(id).k.length)) : null;
+  cx.lists.replaceChildren(...(has ? [] : [h("h3", {}, "Add to a list")]), ...ixlists.map(l => check(l.name, plural(l.items.length, "index", "indices"), l.items.includes(id), yes => { l.items = l.items.filter(z => z !== id); if (yes) l.items.push(id); saveIx(); })));
+  sheet(i.name, cx.val, cx.note, i.k.length > 2 ? lineChart(i.k, read, dates, 128) : null, read, cx.trio, cx.tabs.el, cx.page, cx.lists);
+  cx.id = id; drawInside(); $("sheet").scrollTop = back ? cx.top : 0;
+}
+function drawInside() {
+  const id = cx.id, i = item(id); if (!i) return;
+  const all = cx.has ? inside(i.name) : [], every = i.name === ALLNSE;
+  tally(cx.val, every ? ups : inr(i.c), every ? "of " + now.size + " stocks up" : i.day === null ? "" : pct(i.day)); if (!every) cx.val.lastChild.className = i.day === null ? "" : tone(i.day);
+  setText(cx.note, every ? "The chart is the average of all NSE stocks, each counted the same, starting at 1,000." : i.live ? "Live" : id[0] === "w" ? "Last value from " + i.note + ", updated " + madeAt() : i.note + (i.can ? "" : ". Angel One's live feed doesn't cover this index, but its stocks below are live"));
+  for (const t of cx.trioB) { const n = i[t.k]; setText(t.v, n === null ? "–" : pct(n)); t.v.className = n === null ? "" : tone(n); press(t.b, period === t.k); t.b.disabled = !cx.has; }
+  cx.tabs.draw(); cx.tabs.el.firstChild.textContent = all.length ? all.length.toLocaleString("en-IN") + " stocks" : "Stocks";
+  cx.page.hidden = !cx.has || cx.tab !== "stocks"; cx.lists.hidden = cx.has && cx.tab !== "lists";
+  if (cx.page.hidden) return;
+  const val = new Map(all.map(x => [x, changeOf(x)])), up = all.filter(x => val.get(x) > 0).length, dn = all.filter(x => val.get(x) < 0).length, q = cx.q.trim();
+  for (const e of [cx.br, cx.k2, cx.by.el.parentNode, cx.find.parentNode]) e.hidden = !all.length; if (all.length <= 15) cx.find.parentNode.hidden = true;
+  cx.br.children[0].style.flexGrow = up || .001; cx.br.children[1].style.flexGrow = dn || .001; cx.k2.replaceChildren(h("span", {className: "up"}, up.toLocaleString("en-IN") + " up"), h("span", {className: "down"}, dn.toLocaleString("en-IN") + " down"));
+  const by = {up: x => val.get(x) ?? -1e9, down: x => -(val.get(x) ?? 1e9), rs: x => x.s.rs ?? -1, turn: x => (x.c || 0) * (x.v || 0)}[cx.sort];
+  const found = q && new Set(match(q, all.map(x => x.s), 40)), out = (q ? all.filter(x => found.has(x.s)) : all).sort((a, b) => by(b) - by(a));
+  setText(cx.none, all.length ? out.length ? "" : "No stock here matches “" + q + "”." : !hist.v10 ? PREPARING : i.name === "Nifty Housing" ? "NSE's own file for this index is out of date, so its stocks aren't shown." : "NSE doesn't publish the stock list of this index.");
+  cx.none.hidden = !cx.none.textContent; cx.list.hidden = !out.length; cx.more.hidden = out.length <= cx.n; cx.by.draw();
+  sync(cx.list, out.slice(0, cx.n), "cx", {change: x => val.get(x)});
 }
 const madeAt = () => hist.made ? new Date(hist.made).toLocaleString("en-IN", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata"}) : "";
 
@@ -896,7 +961,7 @@ function gates(w) {
   const box = h("div", {className: "gates"}); let all = [];
   const build = () => { all = conds[w].map(c => { const n = h("b", {}, "–"), t = h("span"), b = btn("gate", "", () => { c.on = !c.on; saveConds(w); draw(); }); b.append(t, n); return {c, n, t, b}; }); box.replaceChildren(...all.map(a => a.b)); };
   build();
-  return {el: box, build, draw() { all.forEach((a, i) => { press(a.b, a.c.on); setText(a.t, LIB[a.c.id].name(a.c.v)); const n = hist ? per[w][i] : null; setText(a.n, n === null || n === undefined ? "–" : String(n)); a.b.style.setProperty("--part", n ? (n / hist.rows.length * 100).toFixed(1) + "%" : "0%"); }); }};
+  return {el: box, build, draw() { all.forEach((a, i) => { press(a.b, a.c.on); setText(a.t, LIB[a.c.id].name(a.c.v)); const n = hist ? per[w][i] : null; setText(a.n, n === null || n === undefined ? "–" : n.toLocaleString("en-IN")); a.b.style.setProperty("--part", n ? (n / hist.rows.length * 100).toFixed(1) + "%" : "0%"); }); }};
 }
 const bo = lead(), tc = lead(), rs = lead();
 bo.g = gates("bo"); rs.g = gates("rs");
@@ -908,7 +973,7 @@ function results(o, w, kind, out, view) {
   if (q) out = match(q, hist.rows, 20).map(s => now.get(s.sym)).filter(Boolean);
   tally(o.n, out.length, q ? "found" : "of " + hist.rows.length);
   const on = conds[w].filter(c => c.on).length;
-  setText(o.none, out.length ? "" : q ? "“" + q + "” isn't in the " + hist.rows.length + " screened stocks. Other NSE stocks can still go in a watchlist." : !on ? "Select at least one condition." : also[w].size ? "No stock is in all of these at once. Remove an overlap to see more."
+  setText(o.none, out.length ? "" : q ? "“" + q + "” isn't here. It's not an NSE share, or it had no trade on the last day. You can still search for it in Watchlist." : !on ? "Select at least one condition." : also[w].size ? "No stock is in all of these at once. Remove an overlap to see more."
     : "No stock passes all " + on + " conditions right now. " + (w === "bo" ? "Near misses shows the closest ones." : "Full ranking shows every stock."));
   o.none.hidden = !o.none.textContent; o.list.hidden = !out.length;
   sync(o.list, out.slice(0, SHOW), kind, {verdict: !!q || view});
@@ -925,7 +990,7 @@ rs.also = alsoRow("rs", ["bo", "tc", "mine"]); rs.list = h("ol", {className: "li
 rs.name = h("span"); rs.toggle = btn("", "Change index", () => { rs.table.hidden = !rs.table.hidden; setText(rs.toggle, rs.table.hidden ? "Change index" : "Hide"); });
 rs.table = h("div", {className: "indexes", hidden: true}); rs.sec = h("span"); rs.secbar = h("div", {className: "picked", hidden: true}, rs.sec, btn("", "Show all sectors", () => { sector = ""; draw(); }));
 scan.rs.append(...rs.el, h("div", {className: "picked"}, rs.name, rs.toggle), rs.table, rs.g.el, searchBox("rs", "Search any stock in RS", btn("btn", "Edit", () => condSheet("rs"), {"aria-label": "Edit RS conditions"})), h("div", {className: "bar"}, rs.view.el, rs.also.el), rs.secbar, rs.none, rs.list,
-  h("p", {className: "end"}, "Score ranks each stock from 1 to 99 on its 1, 3 and 6 month price change. The 1M, 3M and 6M figures show how many percentage points it is ahead of or behind the index."));
+  h("p", {className: "end"}, "Score ranks every NSE stock from 1 to 99 on its 1, 3 and 6 month price change. The 1M, 3M and 6M figures show how many percentage points it is ahead of or behind the index."));
 function drawRS() {
   setText(rs.p, hist ? "Ranked on closing prices of " + niceDay(hist.date, true) + "." : problem); warnLine(rs, hist && hist.full); rs.g.draw(); rs.view.draw(); rs.also.draw();
   if (!hist || !hist.full) return;
@@ -950,18 +1015,18 @@ tc.rule = h("p", {className: "end"});
 scan.tc.append(...tc.el, h("div", {className: "search"}, tc.from, btn("btn", "Edit", tightSheet, {"aria-label": "Edit tight candle settings"})), searchBox("tc", "Search any stock in Tight candle"), tc.none, tc.hit, ...tc.groups.map(g => g.el), tc.rule);
 function drawTC() {
   setText(tc.p, !hist ? problem : liveCount ? "The last finished candle against live prices." : "The candle of " + niceDay(hist.date, true) + "."); warnLine(tc, hist && hist.full);
-  const opts = [["lists", "All my watchlists"], ...lists.map(l => [l.id, l.name]), ["all", "All " + (hist ? hist.rows.length : "") + " screened stocks"]], sig = opts.join("|");
+  const opts = [["lists", "All my watchlists"], ...lists.map(l => [l.id, l.name]), ["all", ALLNSE]], sig = opts.join("|");
   if (tc.sig !== sig) { tc.sig = sig; tc.from.replaceChildren(...opts.map(([id, t]) => h("option", {value: id}, t))); }
   if (!opts.some(o => o[0] === tcFrom)) tcFrom = "lists"; tc.from.value = tcFrom;
-  setText(tc.rule, "Tight means the day's high to low is within " + tcs.max + "% and at least " + tcs.smaller + "% smaller than its 10-day average. Near support means the low is within " + tcs.near + "% of " + (tcs.use.filter(k => k !== "round").map(k => SUPPORT[k].replace("Past", "a past")).join(", ") || "nothing else") + (tcs.use.includes("round") ? ", or within " + tcs.round + "% of a round number" : "") + ". The blue line shows the candle's size, and the mark is the most it can be to count as tight.");
+  setText(tc.rule, "Tight means the day's high to low is within " + tcs.max + "% and at least " + tcs.smaller + "% smaller than its 10-day average. Near support means the low is within " + tcs.near + "% of " + (tcs.use.filter(k => k !== "round").map(k => SUPPORT[k].replace("Past", "a past")).join(", ") || "nothing else") + (tcs.use.includes("round") ? ", or within " + tcs.round + "% of a round number" : "") + ". The blue line shows the candle's size, and the mark is the most it can be to count as tight." + (tcFrom === "all" ? " All NSE stocks checks only those that trade at least ₹" + tcs.liq + " crore a day on average." : ""));
   if (!hist) return;
   const q = find.tc.trim(), all = tcFrom === "all", l = lists.find(z => z.id === tcFrom), syms = all ? null : l ? l.syms : [...watched()];
-  const pool = all ? [...now.values()] : syms.map(quote).filter(Boolean), good = x => x.tc && (x.tc.st === "ready" || x.tc.st === "go");
+  const pool = all ? [...now.values()].filter(x => x.avg * x.c >= tcs.liq * 1e7) : syms.map(quote).filter(Boolean), good = x => x.tc && (x.tc.st === "ready" || x.tc.st === "go");
   const hit = q ? match(q, hist.rows, 20).map(s => now.get(s.sym)).filter(Boolean) : [];
   if (q) tally(tc.n, hit.length, "found"); else tally(tc.n, pool.filter(good).length, "of " + pool.length);
   tc.hit.hidden = !hit.length; sync(tc.hit, hit, "tc");
   tc.none.hidden = q ? hit.length > 0 : pool.length > 0;
-  setText(tc.none, q ? "“" + q + "” isn't in the screened stocks." : "There's nothing in this watchlist yet. Add stocks in the Watchlist tab, or choose All screened stocks above.");
+  setText(tc.none, q ? "“" + q + "” isn't here. It's not an NSE share, or it had no trade on the last day." : "There's nothing in this watchlist yet. Add stocks in the Watchlist tab, or choose All NSE stocks above.");
   for (const g of tc.groups) {
     const part = q || !hist.full ? [] : pool.filter(x => (x.tc ? x.tc.st : "wide") === g.st).sort((a, b) => (a.tc ? a.tc.range / a.tc.usual : 9) - (b.tc ? b.tc.range / b.tc.usual : 9));
     g.el.hidden = !part.length || (all && (g.st === "wide" || g.st === "far")); setText(g.n, String(part.length)); sync(g.list, g.el.hidden ? [] : part.slice(0, SHOW), "tc");
@@ -1020,12 +1085,12 @@ function liveGlobal(on) {
   const wait = h("span", {}, "Loading live prices"); f.onload = () => wait.remove(); gl.box.append(wait, f);
 }
 ix.close = h("h3", {className: "part"}, "Closing values");
-$("s-index").append(ix.subs.el, ...ix.el, gl, ix.close, h("div", {className: "bar"}, ix.per.el, ix.edit), ix.none, ix.body, h("p", {className: "end"}, "Tap a tile for its chart and to add it to your own list."));
+$("s-index").append(ix.subs.el, ...ix.el, gl, ix.close, h("div", {className: "bar"}, ix.per.el, ix.edit), ix.none, ix.body, h("p", {className: "end"}, "Tap a tile for its chart and its stocks."));
 function tile(m, id) {
   let t = m.get(id);
   if (!t) { t = btn("tile", "", () => indexSheet(id)); t.nm = h("span", {className: "nm"}); t.b = h("b"); t.mv = h("span", {className: "mv"}); t.sp = sparkBox(150, 26); t.sm = h("small"); t.append(t.nm, t.b, t.mv, t.sp, t.sm); m.set(id, t); }
   const i = item(id), n = i[period], k = i.c + "|" + i.k.length;
-  setText(t.nm, i.name); setText(t.b, inr(i.c)); setText(t.mv, n === null ? "–" : pct(n)); t.mv.className = "mv " + (n === null ? "" : tone(n)); setText(t.sm, i.live ? "Live" : i.note);
+  setText(t.nm, i.name); setText(t.b, i.text || inr(i.c)); setText(t.mv, n === null ? "–" : pct(n)); t.mv.className = "mv " + (n === null ? "" : tone(n)); setText(t.sm, i.live ? "Live" : i.note);
   t.style.setProperty("--heat", n >= 0 ? "var(--up)" : "var(--down)"); t.style.setProperty("--n", n === null ? "0%" : Math.min(34, Math.abs(n) * {day: 11, week: 5, month: 2.6}[period]).toFixed(0) + "%");
   if (t.k !== k) { t.k = k; spark(t.sp, i.k, 150, 26); }
   return t;
@@ -1052,9 +1117,9 @@ function drawIndex() {
 const st = lead(); st.subs = makeSubs(() => sub.sector, id => setSub("sector", id)); st.today = h("div"); st.turn = h("div");
 $("s-sector").append(st.subs.el, ...st.el, st.today, st.turn);
 st.per = periods(() => flip(st.bars, draw)); st.bars = h("div", {className: "bars"}); st.br = h("div", {className: "breadth"}); st.k2 = h("div", {className: "key2"}); st.none = h("p", {className: "none"});
-st.today.append(st.br, st.k2, h("div", {className: "bar"}, st.per.el, btn("text", "Add or remove sectors", () => secSheet())), st.none, st.bars, h("p", {className: "end"}, "Week is the last 5 trading days and month is the last 21. Stock groups and watchlists show the simple average of their stocks."));
+st.today.append(st.br, st.k2, h("div", {className: "bar"}, st.per.el, btn("text", "Add or remove sectors", () => secSheet())), st.none, st.bars, h("p", {className: "end"}, "Week is the last 5 trading days and month is the last 21. Stock groups and watchlists show the simple average of their stocks. Stock groups use the main stocks (Nifty Total Market), because very small stocks can distort an average."));
 const saveSecs = () => { keep.save("secs", secs); draw(); };
-const groupsAll = () => [...new Set(hist.rows.map(s => s.ind))].sort();
+const groupsAll = () => [...new Set(hist.rows.filter(s => s.main).map(s => s.ind))].sort();
 function secSheet() {
   if (!hist) return;
   const n = [...hist.idx.values()], one = i => ({id: i.id, name: i.name, small: i.token ? "Live" : "Closing value"}), pre = (t, ids) => btn("btn", t, () => { secs = ids; saveSecs(); secSheet(); });
@@ -1079,16 +1144,16 @@ function secBar(id) {
 function secInside(box, i) {
   if (!i.part) {
     const read = h("p", {className: "read"}, "Touch the chart to read a value.");
-    box.replaceChildren(i.k.length > 2 ? lineChart(i.k, read, hist.days.slice(-hist.idx.get(i.id).k.length)) : "", read, h("div", {className: "key2"}, ...[["Day", i.day], ["Week", i.week], ["Month", i.month]].map(([n, x]) => fact(n, x === null ? "–" : pct(x), x === null ? "" : tone(x))))); return;
+    box.replaceChildren(i.k.length > 2 ? lineChart(i.k, read, hist.days.slice(-hist.idx.get(i.id).k.length)) : "", read, h("div", {className: "key2"}, ...[["Day", i.day], ["Week", i.week], ["Month", i.month]].map(([n, x]) => fact(n, x === null ? "–" : pct(x), x === null ? "" : tone(x)))), hist.cons.has(i.name) ? h("div", {className: "acts"}, btn("btn", "See its " + hist.cons.get(i.name).length + " stocks", () => indexSheet(i.id))) : ""); return;
   }
   const val = x => period === "day" ? x.chg : x.s.raw ? since(x, period === "week" ? 5 : 21) : null, all = i.part.map(x => [x, val(x)]).filter(z => z[1] !== null).sort((a, b) => b[1] - a[1]), n = Math.min(5, Math.ceil(all.length / 2));
   const col = (t, a) => h("div", {}, h("h4", {}, t), ...a.map(([x, c]) => h("div", {}, h("span", {}, x.s.sym), h("b", {className: tone(c)}, pct(c, 1)))));
-  box.replaceChildren(h("div", {className: "mini"}, col("Strongest", all.slice(0, n)), col("Weakest", all.slice(-n).reverse())), i.id[0] === "g" ? h("div", {className: "acts"}, btn("btn", "See all " + i.part.length + " stocks", () => seeSector(i.name))) : "");
+  box.replaceChildren(h("div", {className: "mini"}, col("Strongest", all.slice(0, n)), col("Weakest", all.slice(-n).reverse())), i.id[0] === "g" ? h("div", {className: "acts"}, btn("btn", "See all " + SHORT_OR(i.name) + " stocks", () => seeSector(i.name))) : "");
 }
 function drawToday() {
   st.per.draw();
   const total = ups + downs || 1, bar = (n, c) => { const i = h("i"); i.style.cssText = `flex-grow:${n};background:${c}`; return i; };
-  if (st.up !== ups + "," + downs) { st.up = ups + "," + downs; if (!st.br.children.length) st.br.append(bar(1, "var(--up)"), bar(1, "var(--down)")); st.br.children[0].style.flexGrow = ups / total; st.br.children[1].style.flexGrow = downs / total; st.k2.replaceChildren(h("span", {className: "up"}, ups + " stocks up"), h("span", {className: "down"}, downs + " stocks down")); }
+  if (st.up !== ups + "," + downs) { st.up = ups + "," + downs; if (!st.br.children.length) st.br.append(bar(1, "var(--up)"), bar(1, "var(--down)")); st.br.children[0].style.flexGrow = ups / total; st.br.children[1].style.flexGrow = downs / total; st.k2.replaceChildren(h("span", {className: "up"}, ups.toLocaleString("en-IN") + " NSE stocks up"), h("span", {className: "down"}, downs.toLocaleString("en-IN") + " down")); }
   if (!hist.v8 && secs.every(id => id[0] === "n")) secs = hist.sectors.map(x => "g:" + x.name);
   const all = secs.map(item).filter(Boolean), someLive = all.some(i => i.live), stale = i => period === "day" && someLive && !i.live, live = all.filter(i => i[period] !== null && !stale(i));
   live.sort((a, b) => b[period] - a[period]); const rest = all.filter(i => !live.includes(i)), max = Math.max(0.5, ...live.map(i => Math.abs(i[period])));
@@ -1107,6 +1172,7 @@ const sec = {map: v("svg", {viewBox: "0 0 360 320", class: "chart map", role: "i
 st.turn.append(h("div", {className: "split"}, h("div", {}, sec.map, sec.note), sec.rows));
 const SHORT = {"Financial Services": "Financial", "Automobile and Auto Components": "Auto", "Fast Moving Consumer Goods": "FMCG", "Information Technology": "IT", "Consumer Services": "Cons. services", "Consumer Durables": "Durables", "Metals & Mining": "Metals",
   "Oil Gas & Consumable Fuels": "Oil & gas", "Telecommunication": "Telecom", "Construction Materials": "Cement", "Media Entertainment & Publication": "Media"};
+const SHORT_OR = n => SHORT[n] || n;
 const quadColor = q => q.gain ? "var(--up)" : "var(--down)";
 function seeSector(name) { sector = name; rsView = "rank"; also.rs.clear(); find.rs = ""; const i = scan.rs.querySelector("input"); if (i) i.value = ""; setSub("scan", "rs"); openView("scan"); }
 function drawMap() {
@@ -1138,15 +1204,15 @@ function drawMap() {
     : [h("span", {className: "soft"}, "Right is stronger than the market. Up is gaining. Tap a dot to see its path over 25 trading days.")]));
 }
 function drawTurn() {
-  setText(st.p, "Each stock group against the average of all " + hist.rows.length + " stocks, on closing prices of " + niceDay(hist.date, true) + ".");
+  setText(st.p, "Each stock group against the average of " + hist.rows.filter(s => s.main).length + " main stocks, on closing prices of " + niceDay(hist.date, true) + ".");
   tally(st.n, hist.sectors.filter(x => quadOf(x.pts[0]).gain).length, "of " + hist.sectors.length + " gaining");
   const kids = [];
   for (const q of QUADS) {
     const mine = hist.sectors.filter(x => quadOf(x.pts[0]) === q); if (!mine.length) continue;
     kids.push(h("h3", {className: "group"}, q.id, h("small", {}, q.text)));
     for (const x of mine) {
-      const g = secDay[x.name] || {sum: 0, n: 1, bo: 0, rs: 0}, d = g.sum / g.n, b = btn("secrow", "", () => seeSector(x.name)), m = h("span", {className: "mark" + (q.strong ? " fill" : "")}); m.style.setProperty("--c", quadColor(q));
-      b.append(m, h("b", {}, x.name), h("span", {className: "chg " + tone(d)}, pct(d)), h("small", {}, "Strength " + signed(x.pts[0][0], 1) + ", momentum " + signed(x.pts[0][1], 1) + ". " + x.n + " stocks, " + g.bo + " in BO, " + g.rs + " in RS")); kids.push(b);
+      const g = secDay[x.name] || {sum: 0, n: 1, bo: 0, rs: 0}, d = g.sum / (g.n || 1), b = btn("secrow", "", () => seeSector(x.name)), m = h("span", {className: "mark" + (q.strong ? " fill" : "")}); m.style.setProperty("--c", quadColor(q));
+      b.append(m, h("b", {}, x.name), h("span", {className: "chg " + tone(d)}, pct(d)), h("small", {}, "Strength " + signed(x.pts[0][0], 1) + ", momentum " + signed(x.pts[0][1], 1) + ". " + x.n + " main stocks, " + g.bo + " in BO, " + g.rs + " in RS")); kids.push(b);
     }
   }
   sec.rows.replaceChildren(...kids);
@@ -1213,7 +1279,7 @@ const DRAW = {scan: drawScan, watch: drawWatch, index: drawIndex, sector: drawSe
 function draw() {
   dirty = false;
   if (hist) work();
-  drawTape(); drawDay(); DRAW[view](); liveGlobal(view === "index" && sub.index === "world");
+  drawTape(); drawDay(); DRAW[view](); liveGlobal(view === "index" && sub.index === "world"); if (cx.id && hist) drawInside();
   document.body.style.setProperty("--tone", view === "scan" ? TAGS[sub.scan] : view === "watch" ? cur().color : "var(--sec)");
 }
 const TAPE = [["Nifty 50", "1:99926000", "Nifty 50"], ["Bank Nifty", "1:99926009", "Nifty Bank"], ["Sensex", "3:99919000", "Sensex"]].map(([name, id, key]) => {
@@ -1271,7 +1337,7 @@ for (const d of document.querySelectorAll("dialog")) { d.onclick = e => { if (e.
 
 /* ---------- live prices ---------- */
 let lastTick = 0, retry;
-const pool = [];                        /* one connection carries 980 prices; a second one opens only when it's needed */
+const pool = [];                        /* one connection carries 980 prices and Angel One allows 3. The most traded stocks go in the first. */
 function log(text) {
   $("log").append(h("li", {}, new Date().toLocaleTimeString("en-IN", {hour12: false}) + "  " + text));
   while ($("log").children.length > 40) $("log").firstChild.remove();
@@ -1291,10 +1357,12 @@ function wanted() {
   const out = new Set(TAPE.map(t => t.id));
   if (hist) {
     for (const i of hist.idx.values()) if (i.token) out.add(i.ex + ":" + i.token);
-    for (const s of hist.rows) out.add("1:" + s.token);
     for (const m of mcx) { const x = contract(m); if (x) out.add("5:" + x.z.token); }
     for (const s of watched()) { const e = hist.extra.get(s); if (e && e.token) out.add("1:" + e.token); }
-    for (const i of hist.ipo) if (i.token && (!i.sme || sub.ipo === "sme" && view === "ipo")) out.add("1:" + i.token);
+    if (cx.id) for (const s of hist.cons.get(cx.id.slice(2)) || []) { const e = hist.by.get(s) || hist.extra.get(s); if (e && e.token) out.add("1:" + e.token); }
+    if (view === "ipo") for (const i of hist.ipo) if (i.token && i.sme === (sub.ipo === "sme")) out.add("1:" + i.token);
+    for (const s of hist.rows) out.add(s.id);
+    for (const i of hist.ipo) if (i.token && !i.sme) out.add("1:" + i.token);
   }
   return out;
 }
@@ -1312,7 +1380,7 @@ function feed() {
   for (const id of wanted()) {
     if (have.has(id)) continue;
     let p = pool.find(z => z.ids.size < PER_SOCKET);
-    if (!p) { if (pool.length >= 2) break; p = {ids: new Set(), sent: new Set(), tries: 0}; pool.push(p); }
+    if (!p) { if (pool.length >= SOCKETS) break; p = {ids: new Set(), sent: new Set(), tries: 0}; pool.push(p); }
     p.ids.add(id);
   }
   for (const p of pool) p.ws && p.ws.readyState < 2 ? send(p) : p.off || start(p);
@@ -1324,7 +1392,7 @@ function start(p) {
   const sock = p.ws = new WebSocket(FEED + "?clientCode=" + encodeURIComponent(keep.get("client")) + "&feedToken=" + encodeURIComponent(keep.get("feed")) + "&apiKey=" + encodeURIComponent(keep.get("key")));
   sock.binaryType = "arraybuffer";
   sock.onopen = () => {
-    was = true; if (first) status("Connected", "ok"); log("Connected to Angel One, asking for " + p.ids.size + " prices");
+    was = true; p.full = false; if (first) status("Connected", "ok"); log("Connected to Angel One, asking for " + p.ids.size + " prices");
     send(p); sock.send("ping"); p.beat = setInterval(() => { if (sock.readyState === 1) sock.send("ping"); }, 25000);
   };
   sock.onmessage = e => {
@@ -1336,9 +1404,9 @@ function start(p) {
     clearInterval(p.beat); p.off = true; log("Closed, code " + e.code + (e.reason ? " " + e.reason.slice(0, 100) : ""));
     if (document.hidden) { if (first) status("Paused", "wait"); return; }
     if (was && ++p.tries <= 6) { if (first) status("Reconnecting", "wait"); setTimeout(() => { if (p.off && !document.hidden) start(p); }, 2000 * p.tries); return; }
-    if (!first) return;
+    if (!first) { p.full = true; dirty = true; setTimeout(() => { if (p.off && !document.hidden) start(p); }, 60000); return; }
     status(navigator.onLine ? "Not connected" : "No internet", "bad");
-    if (!was && navigator.onLine) $("lerr").textContent = "Angel One didn't accept the connection. Log in again.";
+    if (!was && navigator.onLine) $("lerr").textContent = "Angel One didn't accept the connection. Close the terminal on your other device, or log in again.";
   };
 }
 function connect() {
@@ -1346,8 +1414,13 @@ function connect() {
   for (const p of pool) { p.tries = 0; p.off = false; if (p.ws && p.ws.readyState > 1) p.ws = null; }
   feed();
 }
+let nap;
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) return;
+  clearTimeout(nap);
+  if (document.hidden) { /* out of sight for a minute: give back two connections, so another device can use them */
+    nap = setTimeout(() => { for (const p of pool.slice(1)) if (p.ws) { p.ws.onclose = p.ws.onmessage = null; p.ws.close(); p.ws = null; p.off = true; clearInterval(p.beat); } }, 60000);
+    return;
+  }
   if (!pool.length || pool.some(p => !p.ws || p.ws.readyState > 1)) connect();
   dirty = true;
 });
