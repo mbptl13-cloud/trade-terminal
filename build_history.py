@@ -1,10 +1,12 @@
-"""Builds data/history.json: the daily numbers that the Trade Terminal page needs (Version 8).
+"""Builds data/history.json: the daily numbers that the Trade Terminal page needs (Version 10).
 
 Runs on GitHub every evening. It uses no login and no secrets.
-Prices: Yahoo Finance (daily, split-adjusted). Stock list, index values and IPO list: NSE. MCX contracts: Kite.
+Prices: Yahoo Finance (daily, split-adjusted). Stock list, index values, index stock lists and IPO list: NSE. MCX contracts: Kite.
+The screeners cover every NSE share. Sector averages use the main stocks (Nifty Total Market).
 """
 import csv, datetime as dt, io, json, os, re, sys, time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 import requests
@@ -31,11 +33,13 @@ EQUITY_LIST = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
 ETF_LIST = "https://nsearchives.nseindia.com/content/equities/eq_etfseclist.csv"
 IPO_LIST = "https://www.nseindia.in/api/public-past-issues"
 MCX_LIST = "https://api.kite.trade/instruments/MCX"
+LIST_HOSTS = ("https://nsearchives.nseindia.com/content/indices/", "https://www.niftyindices.com/IndexConstituent/")
+TIME_LIMIT = 16 * 60            # seconds for the price downloads, so a slow day still finishes
 ANGEL_LIST = "https://margincalculator.angelone.in/OpenAPI_File/files/OpenAPIScripMaster.json"
 
 MAJOR = ["Nifty 50", "Nifty Bank", "Nifty Financial Services", "Nifty Midcap Select", "Nifty Next 50", "Nifty 100", "Nifty 200", "Nifty 500",
          "Nifty Midcap 50", "Nifty Midcap 100", "Nifty Midcap 150", "Nifty Smallcap 50", "Nifty Smallcap 100", "Nifty Smallcap 250",
-         "Nifty Microcap 250", "Nifty Total Market", "India VIX"]
+         "Nifty Microcap 250", "All NSE stocks", "India VIX"]
 SECTOR = ["Nifty Auto", "Nifty Private Bank", "Nifty PSU Bank", "Nifty IT", "Nifty FMCG", "Nifty Pharma", "Nifty Healthcare Index", "Nifty Metal",
           "Nifty Realty", "Nifty Energy", "Nifty Oil & Gas", "Nifty Infrastructure", "Nifty Media", "Nifty Consumer Durables", "Nifty India Consumption",
           "Nifty Commodities", "Nifty Services Sector", "Nifty Chemicals", "Nifty Power", "Nifty Capital Goods", "Nifty Cement", "Nifty India Defence",
@@ -84,6 +88,212 @@ MCX_NAMES = {"GOLD": "Gold", "GOLDM": "Gold Mini", "GOLDTEN": "Gold Ten", "GOLDG
              "MENTHAOIL": "Mentha Oil", "COTTON": "Cotton", "COTTONOIL": "Cottonseed Oil", "KAPAS": "Kapas", "CARDAMOM": "Cardamom",
              "STEELREBAR": "Steel Rebar", "SUNOIL": "Sunflower Oil", "ELECDMBL": "Electricity", "MCXBULLDEX": "MCX Bulldex", "MCXMETLDEX": "MCX Metldex"}
 
+SECTOR_OF = {   # NSE sector of stocks outside Nifty Total Market (BSE classification, December 2026)
+    "Automobile and Auto Components": (
+        "ACGL ADROITIND ALICON ASAL ASKAUTOLTD AUTOAXLES AUTOIND BHARATGEAR BHARATSE BIMETAL CARRARO COMPEAU DHOOTTRANS DIVGIITTS ELGIRUBCO ENKEIWHEL FMGOETZE "
+        "FRONTSP GNA GOODYEAR HEROMOTORS HINDCOMPOS HITECHGEAR IGARASHI IMPAL INDNIPPON IPRINGLTD ISTLTD JAYBARMARU JMA JTEKTINDIA KROSS LAKPRE LANDMARK "
+        "LGBBROSLTD MATANGI MENNPIS MENONBE MERCURYEV MILEGEARS MMFL MODIRUBBER MUNJALAU MUNJALSHOW NDRAUTO NRBBEARING OMAXAUTO PAVNAIND PPAP PRADPME PRECAM "
+        "PRITIKAUTO PVSL RACLGEAR RAJRATAN REMSONSIND RICOAUTO RML ROLEXRINGS SANDHAR SEKURITIND SETCO SHARDAMOTR SHIVAMAUTO SINTERCOM SKFINDIA SSWL STERTOOLS "
+        "STUDDS SUNCLAY SUNDRMBRAK SUPRAJIT TALBROAUTO TOLINS TRITONV TVSSRICHAK UCAL UNIPARTS URAVIDEF VARROC VELJAN WHEELS ZFSTEERING"),
+    "Capital Goods": (
+        "AARON AARTECH ADOR ADVAIT AEPL AEROENTER AERONEU AFFORDABLE AGI AHLADA AJAXENGG AMDIND ANUP AONESTEELS APCOTEXIND APOLLOPIPE APPLCONTNR ARROWGREEN "
+        "ATAM ATULAUTO AUSTENG AVANTEL AXTEL AZADIND BAHETI BAJAJINDEF BAJAJST BAJEL BALAJEE BANSALWIRE BATLIBOI BBL BBTCL BCSSL BEARDSELL BEDMUTHA BEEKAY "
+        "BHARATWIRE BIRLAPREC BLEL BONFIG BOROSCI BRIGHTBR CENTEXT COCKERILL COMSYN CORDSCABLE COSMOFIRST CPL CUBEXTUB CYIENTDLM DCXINDIA DEEDEV DELTAMAGNT "
+        "DENORA DHABRIYA DHATRE DIFFNKG DISAQ DPWIRES DUCON DVL DYCL EIMCOELECO EKC ELECTHERM EMMBI EPACKPEB ESABINDIA ESTER EUROBOND EXICOM GALAPREC "
+        "GANDHITUBE GANGAFORGE GEEKAYWIRE GENSOL GERMAN GMMPFAUDLR GOODLUCK GRPLTD GUJAPOLLO GUJRAFFIA GUJVICTORY GVPIL HALDYNGL HARIOMPIPE HARRMALAYA HARSHA "
+        "HDFIRE HEGRAPHITE HILTON HINDADH HIRECT HISARMETAL HITECH HLEGLAS HMT HONDAPOWER HPL HRYNSHP HTEL HUHTAMAKI ICEMAKE IDEAFORGE IFGLEXPOR INCREDIBLE "
+        "INDOFARM INDOMIM INDOTECH INGERRAND INTLCONV INVPRECQ ITL JAICORPLTD JASH JAYKAY JINDALPOLY JISLDVREQS JISLJALEQS JKIPL JNKINDIA JSIPL JTLIND "
+        "JYOTISTRUC KABRAEXTRU KALYANIFRG KAMDHENU KANOHAR KANORICHEM KANPRPLA KARAMTARA KAVDEFENCE KECL KENNAMET KINGFA KIRLOSIND KLBRENG-B KNACK KRISHNADEF "
+        "KRITI KRITIKA KSHINTL KSL LALBABA LASERPOWER LATTEYS LCL LMW LOKESHMACH LUMINO MACPOWER MAHASTEEL MAHEPC MAHSEAMLES MALLCOM MAMATA MANAKCOAT MANAKSIA "
+        "MANIKA MANINDS MANUGRAPH MARINE MARSONS MAZDA MEHTAHITEC MEIL MICEL MITSU MODISONLTD MOLDTKPAC MSPL MUKANDLTD MVELECTRO MWL NAHARPOLY NELCAST NEUEON "
+        "NIBE NIBL NITIRAJ ORICONENT ORIENTCER ORIENTLTD ORIRAIL PANCHMAHQ PARACABLES PENIND PERMAGN PIGL PITTIENG PIXTRANS PLAZACABLE POLYPLEX POLYSPIN PPL "
+        "PRAKASHSTL PREMIER PREMIERPOL PRINCEPIPE PROSTARM PYRAMID QUADFUTURE RAJOOENG RAMASTEEL RAMRAT RATNAVEER RAYMOND RELTD RHETAN RIR RISHABH RMC RMDRIP "
+        "ROLLT ROSSTECH ROTO RPEL RPPL RSL RTSPOWR RUBFILA RUDRA RVTH S&SPOWER SAATVIKGL SALASAR SALZERELEC SAMBHV SAMPANN SBCL SCODATUBES SEJALLTD SERVOTECH "
+        "SETL SGIL SHAH SHAHALLOYS SHANTIGEAR SHBAJRG SHILGRAVQ SHREERAMA SHRJAGP SIKA SKFINDUS SMLT SOLEX SOMICONVEY SPECTRUM SPELS SRIKPRIND STEELCAS "
+        "STEELXIND SUPREMEENG SURAJLTD SURANASOL SWANDEF SWARAJENG SWELECTES TAINWALCHM TANAA TARAPUR TCPLPACK TEMBO TEMPSENS TEXMOPIPES THEJO TIERAMET TIIL "
+        "TIJARIA TIL TINNARUBR TIRUPATIFL TMCINDIA TONBO TPLPLASTEH TRF UFLEX UNIDT UNIVCABLES URJA VENUSPIPES VIDYAWIRES VMSTMT VSSL VSTL VSTTILLERS "
+        "WAAREEINDO WALCHANNAG WELSPLSOL WENDT WHBRADY WINDMACHIN WORTHPERI WPIL XPROINDIA YUKEN ZENITHSTL ZETWERK"),
+    "Chemicals": (
+        "AARTISURF ADVANCE AGARIND AGROPHOS AKSHARCHEM ALKALI ALUFLUOR AMAL AMNPLST ANDHRSUGAR ARCL ARIES ARVEE ASAHISONG ASTEC BASF BAYERCROP BEPL BESTAGRO "
+        "BHAGCHEM BHAGERIA BHARATRAS BLACKROSE BLSPOLY BODALCHEM BOHRAIND CAMLINFINE CHEMBOND CHEMBONDCH CHEMCON CHEMCRUX CHEMFAB CHEMPLASTS CRYSTALCP DAICHI "
+        "DCW DDEVPLSTIK DEEP DHANUKA DHARMAJ DIAMINESQ DICIND DMCC DSFCL DYNPRO ELANTAS EPIGRAL EXCELINDUS FAIRCHEMOR FCL FINEORG FOSECOIND GALAXYSURF "
+        "GEMAROMA GHCL GOCLCORP GRAUWEIL GSPCROP HERANBA HINDCON HPAL HPIL IGCL IGPL INDOAMIN INDOBORAX INDOKEM INDTONER INSECTICID IPL ISHANCH IVP JAYAGROGN "
+        "JGCHEM JUBLCPL JYOTIRES KANCHI KHAICHEM KIRIINDUS KOTHARIPET KRISHANA KRONOX LORDSCHLO MADRASFERT MANALIPETC MANORG MOL MYSORPETRO NACLIND NITTAGELA "
+        "NOCIL NOVAAGRI OAL OCCLLTD PASUPTAC PAUSHAKLTD PLASTIBLEN PLATIND PODDARMENT POEL PRASOLCHEM PREMEXPLN PRIMO PUNJABCHEM RAMAPHO ROSSARI SADHNANIQ "
+        "SEYAIND SHIVAAGRO SHIVALIK SHK SHREEPUSHK SIKKO SPIC SRD SRHHYPOLTD STALLION STEAMHOUSE STYRENIX SUDARCOLOR SUDARSHAN SUNSHIEL TANFACIND TATVA "
+        "TECILCHEM TGVSL TIRUMALCHM TNPETRO TRANSPEK TUTIALKA ULTRAMAR UNIENTER VALIANTORG VIDHIING VIKASECO VINATIORGA VINYLINDIA VISHNU VITAL YASHO ZUARI"),
+    "Construction": (
+        "ABINFRA AHLUCONT AKASH ANNU ARTNIRMAN BCPL BGRENERGY BLKASHYAP BRAHMINFRA BRNL CAPACITE DBEIL GARUDA GAYAPROJ GKENERGY GLOBECIVIL GPTINFRA GRINFRA "
+        "HAZOOR HECPROJECT IL&FSENGG IL&FSTRANS INDIANHUME INTERARCH ISGEC JKIL KRIDHANINF LCCPROJECT LIKHITHA MADHAVIPL MADHUCON MARKOLINES MBECL MBEL "
+        "MBLINFRA MOLDTECH NAVKARURB NIRAJ OMINFRAL OMPOWER PATELENG PSPPROJECT RAMKY REPL RKEC RPPINFRA SAB SADBHAV SADBHIN SEMAC SEPC SETUINFRA SIMPLEXINF "
+        "SOLARWORLD SPMLINFRA SRM SUPREMEINF SWASTIKAIN TARMAT TICL TPHQ UNIVASTU USK VIKRAN VINDHYATEL VIVIANA VNL VPRPL WSI ZODIAC"),
+    "Construction Materials": (
+        "ACL APCL ARIS BIGBLOC BIRLANU BURNPUR BVCL DECCANCE EVERESTIND GLASSWALL HEIDELBERG JKLAKSHMI KAKATCEM KCP MANGLMCEM NCLIND ORIENTCEM PRSMJOHNSN "
+        "RAMCOIND SAGCEM SAHYADRI SAURASHCEM SHIVACEM SHREDIGCEM SKCIL STARCEMENT VISAKAIND"),
+    "Consumer Durables": (
+        "ADL AGOL AIROLAM AKI ALLTIME ARCHIDPLY ARCHIES ARHAM AROGRANITE ASIANTILES ASTAR ATLASCYCLE ATOMBERG AURUS AUSOMENT AVROIND BAJAJELEC BANARBEADS BIL "
+        "BOROLTD BOSCH-HCIL BPL BUTTERFLY CARYSIL CENTURYPLY DEEPA DPABHUSHAN ELIN EPACK ETHOSLTD EUREKAFORB EUROPRATIK EXXARO FOCUS GREENLAM GREENPANEL "
+        "GREENPLY GSLSU HARDWYN HAWKINCOOK IKIO JSWDULUX KAMOPAINTS KANANIIND KDDL KDGREEN KHADIM KHAITANLTD KHAZANCHI KOTIC KSHITIJPOL KSR LALITHAA LAOPALA "
+        "LEXUS LGHL LIBERTSHOE MADHAV MAYURUNIQ METROBRAND MIDWESTLTD MIRZAINT MKJEWELS MOKSH MOTISONS MURUDCERA MVGJL NILKAMAL NITCO NITYAS ONIDA ORIENTALTL "
+        "ORIENTBELL ORIENTELEC PACIFICI PARIN PEARLPOLY PILITA PNGSREVA POKARNA PRIORITY PRITI RADHIKAJWE RAJESHEXPO RAMBHAJO RBZJEWEL REDTAPE REGENCERAM RGL "
+        "RUSHIL SHALPAINTS SHANKESH SHANTIGOLD SHRINGARMS SILGO SINGERIND SIRCA SOMANYCERA SONAMLTD SREEL STANLEY STOVEKRAFT SUPERHOUSE SUPTANERY SWARNSAR "
+        "SWISSMLTRY SYMPHONY TBZ TOKYOPLAST UDAYJEW UNIVPHOTO VARMORA VETO VOEPL WEL WIPL ZENITHEXPO"),
+    "Consumer Services": (
+        "ACEVECTOR ADVANIHOTR ADVENTHTL AHLEAST AHLWEST APOLSINHOT APTECHT ASIANHOTNR BCONCEPTS BENARAS BLUECOAST BRIGHOTEL BUILDPRO BYKE CCHHL CLEDUCATE "
+        "COFFEEDAY COMPUSOFT CORDELIA CPEDU CRIZAC DANGEE DELTACORP DIGIDRIVE EASEMYTRIP EBIX EIHAHOTELS FEL FELDVR FLFL FOODLINK GLOBAL GOCOLORS GRAVISSHO "
+        "GTECJAINX HAVISHA HLVLTD HOTELPOLO IMAGICAA ISFT ITDC JARO JKSHAH JUNIPER KALAMANDIR KAMATHOTEL KAUSHALYA KAYA KEEPLEARN KRISHNAGVK LCCINFOTEC "
+        "MATRIMONY MCCHRLS-B MHRIL MKEXIM MTEDUCARE MUFTI NICCOPAR NIITLTD NIITMTS ORIENTHOT OSIAHYPER PARKHOTELS PATELRMART PERNIASPOP PRAVEG PRAXIS PRISMOYO "
+        "RETAIL RHL ROHLTD RTNINDIA SAYAJIHOTL SEIL SHANKARA SHIPROCKET SHOPERSTOP SINCLAIR SIS SPECIALITY SPENCERS SSRETAIL STYLEBAAZA TCC TGBHOTELS "
+        "TRAVELFOOD TRAVELPLUS TREEHOUSE UFBL UMESLTD UPHOT VENTIVE VERANDA VHLTD VIRTUALG WONDERLA YATRA ZEELEARN"),
+    "Diversified": (
+        "3MINDIA BALMLAWRIE DCMSHRIRAM EMPIND TTKHLTCARE"),
+    "Fast Moving Consumer Goods": (
+        "ADFFOODS AEROPLANE AGRITECH AJOONI AMBICAAGAR ANDREWYU ANNAPURNA APEX ASALCBR AVADHSUGAR AVTNPL BAJAJHIND BANARISUG BBTC BCLIND BIKAJI BNALTD BSHSL "
+        "CARLINDIA CLSEL COASTCORP COMFINTE DALMIASUG DAVANGERE DBOL DCMSRIND DHAMPURSUG DIAMONDYD DODLA DOLLEX DTIL DWARKESH EIFFL ELITECON EVEREADY FLAIR "
+        "FOODSIN GANESHCP GANGESSECU GILLANDERS GLOBUSSPR GMBREW GODAVARIB GOKUL GOPAL GRMOVER GROBTEA GULPOLY HALDER HATSUN HEXAGON HMAAGRO HNDFDS IFBAGRO "
+        "IGLSPIRITS INDOUS JAYSREETEA JHS JOCIL KANCOTEA KCPSUGIND KMSUGAR KNAGRI KOHINOOR KOKUYOCMLN KOTARISUG KRISHIVAL KRITINUT KSE LINC LOTUSCHO "
+        "MAGADSUGAR MAWANASUG MCLEODRUSS MEGASTAR MGEL MILKYMIST MKPL MLKFOOD MODINATUR MSL MUKKA NARMADA NATHBIOGEN NAVNETEDUL NEAGI NGIL NIPPOBATRY NKIND "
+        "NORBTEAEXP NTCIND ORKLAINDIA OSWALSEEDS PALASHSECU PARAGMILK PGHH PKTEA PONNIERODE PRUDMOULI RAJCC RAJSREESUG RANASUG REGAAL RKDL ROSSELLIND "
+        "SAKHTISUG SANSTAR SANWARIA SARVESHWAR SAYAJIIND SCPL SDBL SHANTI SHINDL SIEL SIMBHALS SKMEGGPROD SUKHJITS SULA SUNDARAM SUNDROP SWARA TASTYBITE TERAI "
+        "TRIVENI TRUALT UGARSUGAR UNITEDTEA UTTAMSUGAR VADILALIND VADILENT VASUPRADA VENKEYS VIJSOLX VINCOFE VISHWARAJ VSTIND WATERBASE ZUARIIND"),
+    "Financial Services": (
+        "21STCENMGM 3PLAND 5PAISA ADVIKCA AFIL AFSL AGSTRA AKCAPIT ALFREDHE ALGOQUANT ALMONDZ APOORVA ARCIL ARIHANTCAP ARMANFIN ARSSBL ARYAMAN ASHIKAG "
+        "ASSAMENT AVONMORE AYE BAIDFIN BAJAJNIV BELDING BENGALASM BFINVEST BILVYAPAR BIRLAMONEY BLAL BLBLIMITED BLIL BLUECHIP CAPITALSFB CAPTRUST CARERATING "
+        "CCAVENUE CENTRUM CIFL CONSOFINVT CPCAP CREST CSLFINANCE DAMCAPITAL DBSTOCKBRO DCMFINSERV DELPHIFX DHANBANK DHUNINV DOLATALGO EDELALTS ELCIDIN EMKAY "
+        "ESAFSFB FEDDERSHOL FIBE FINKURVE FINOPB FUSION GAJA GATECH GATECHDVR GCSL GEOJITFSL GFLLIMITED GICHSGFIN GLFL GODIGIT GRANDOAK GYFTR HBPOR HBSL "
+        "HEXATRADEX HYBRIDFIN ICRA IITL INCRDFIN INDBANK INDIASHLTR INDOSTAR INDOTHAI INDPRUD INVENTURE IVC JINDALPHOT JPOLYINVST JSWHL KAMAHOLD KEYFINSERV "
+        "KHANDSE KICL KIRANVYPAR KJMCFIN LADDERUP LAXMIINDIA LFIC LKPSEC MAHAPEXLTD MANBA MANCREDIT MASFIN MASKINVEST MASTERTR MAXIND MEDIASSIST MOBIKWIK "
+        "MONARCH MONEYBOXX MONEYVIEW MPIMANIPAL MUFIN MUKESHB MUTHOOTCAP MUTHOOTMF NAGREEKCAP NAHARCAP NBIFIN NDGL NDLVENTURE NPST NSIL ODYCORP ONELIFECAP "
+        "OPTIFIN OSWALGREEN PARASPETRO PFS PILANIINVS PIONRINV PML PNBGILTS PRIMESECU PRUDENT PSB RANEHOLDIN RELIABLE REPCOHOME RHFL RSDFIN SAHLIBHFI SATIN "
+        "SBIFUNDS SCILAL SGFIN SHAHINVEST SHARDUL SILINV SMCGLOBAL SONAL SPANDANA SRGHFL STARTECK STEELCITY STEL STYL SUMEDHA SUMMITSEC SURYODAY SUVIDHAA "
+        "SVATANTRA SYSTMTXC TAMBOLIIN TCIFINANCE TEAMGTY TFCILTD TFL THACKER THEINVEST TOYAMSL TRANSCOR TRU TSFINV TURTLEMINT TVSHLTD UGROCAP UTKARSHBNK "
+        "UYFINCORP VERITASFIN VGCL VHL VIJIFIN VLSFINANCE WEALTH WELINV WILLAMAGOR ZSARACOM"),
+    "Forest Materials": (
+        "ANDHRAPAP ASTRON BALKRISHNA CHEVIOT EMAMIPAP GENUSPAPER GLOSTERLTD IWP KUANTUM MAGNUM MALUPAPER NRAIL ORIENTPPR PAKKA PDMJEPAPER RAMANEWS RUCHIRA "
+        "SAPPL SATIA SESHAPAPER SHREYANIND SILLVERTON STARPAPER TNPL WSTCSTPAPR"),
+    "Healthcare": (
+        "3BBLACKBIO AAREYDRUGS AARTIDRUGS AGARWALEYE AHCL ALBERTDAVD ALIVUS ALPA AMANTA AMBALALSA AMRUTANJAN ANUHPHR APLLTD ARTEMISMED ASTRAZEN BAFNAPH "
+        "BAJAJHCARE BALAXI BALPHARMA BETA BI BIOFILCHEM BLISSGVS BPLPHARMA BROOKS CORONA DCAL ENCUBE ENNATURE EVONILE FABTECH FDC FERMENTA FISCHER FREDUN "
+        "GAUDIUMIVF GKB GKSL GPTHEALTH GUFICBIO GUJTHEM HALEOSLABS HEALTHX HESTERBIO HIKAL INDOCO INDRAMEDCO INDSWFTLAB INFINIUM INNOVACAP INTEGRIS IOLCP "
+        "JAGSNPHARM JENBURPH JLHL KILITCH KMCSHIL KOPRAN KOVAI KPL KREBSBIO KRSNAA LAXMIDENTL LINCOLN LOTUSEYE LYKALABS MAKERSL MANGALAM MANIPALHOS MEDICAMEQ "
+        "MEDICAPQ MEDICO MOLBIO MOMSBELIEF MOREPENLAB NATCAPSUQ NECLIFE NGLFINE NURECA ONEGLOBAL ORCHPHARMA ORTINGLOBE PANACEABIO PAR PARASHLTH PARNAXLAB "
+        "QMSMEDI RPGLIFE SAIPARENT SAKAR SANOFI SANOFICONR SGRL SHALBY SHUKRAMED SIGACHI SMSPHARMA SMT SOLARA SUNLOC SURAKSHA SYMBIOTEC SYNCOMF TAKE TARSONS "
+        "THEMISMED UJINPHARMA UNICHEMLAB VAISHALI VALIANTLAB VENUSREM VIMTALABS VINEETLAB VIVIMEDLAB VIVOBIOT WANBURY WINDLAS ZIMLAB ZOTA"),
+    "Information Technology": (
+        "3IINFOLTD 63MOONS ABMKNO ACCELYA ACSTECH ADROITINFO ADSL AIRAN ARMEE ASMS AURUM AVANCE BCG BLSE BLUECLOUDS CALSOFT CEINSYS CGVAK CONTROLPR CRSL CSM "
+        "CTE CURAA CYBERTECH DCI DCM DEVIT DIGISPICE DIGITIDE DLINKINDIA DRCSYSTEMS DSSL EMPOWER EMUDHRA EQUIPPP ESDS EXCELSOFT EXPLEOSOL FCSSOFT GENESYS "
+        "GOLDTECH GSS GVPTECH HCL-INSYS HGM INFOBEAN INNOVANA INSPIRISYS INTENTECH IRIS IVALUE IZMO KELLTONTEC KSOLVES LEENEE MCLOUD MELSTAR MINDTECK MOSCHIP "
+        "NELCO NINSYS NUCLEUS ODIGMA ONWARDTEC ORCHASP ORIENTTECH PALREDTEC PANACHE PROTEAN QUICKHEAL QUINTEGRA RAMCOSYS RPTECH RSSOFTWARE RSYSTEMS SAKSOFT "
+        "SASKEN SECMARK SECURKLOUD SGLRES SIGMA SILVERTUC SMARTLINK SOFTTECH SRIT SUBEXLTD TAALTECH TECHNVISN TERASOFT TREJHARA TRIGYN TVSELECT UNIECOM "
+        "VAKRANGEE VEDAVAAG VEEFIN VIRINCHI VLEGOV XCHANGING XELPMOC XTGLOBAL XTRANET"),
+    "Media Entertainment & Publication": (
+        "ANTGRAPHIC AQYLON BAGFILMS BALAJITELE BRIGHTOUTD BTML CINELINE CREATIVEYE CYBERMEDIA DBCORP DEN DGCONTENT DISHTV DNAMEDIA ENIL GRADIENTE GTPL HATHWAY "
+        "HMVL HTMEDIA INFOMEDIA JAGRAN MMWL MPSLTD MUKTAARTS NDTV NEXTMEDIA ONMOBILE ORTEL PANORAMA PNC QUINT RADAAN RADIOCITY RAJTV REPRO RKSWAMY SAMBHAAV "
+        "SANDESH SCHAND SHEMAROO SIGNPOST SITINET SUNSHINE TIPSFILMS TOUCHWOOD TVTODAY TVVISION UFO VERTOZ ZEEMEDIA"),
+    "Metals & Mining": (
+        "20MICRONS ABANSENT ANKITMETAL ARCOTECH ARDEE ARENTERP ARFIN ASHOKAMET AUGMONT BHAGYANGR BMWVENTLTD BONLON DECNGOLD GOACARBON HINDALUMI IMPEXFERRO "
+        "KIOCL KIRLFER MAANALU MAITHANALL MANAKALUCO MANAKSTEEL MCL MMP NILE NRL ONIXSOLAR ORISSAMINE POCL PRAKASH RAJMET SAGARDEEP SALSTEEL SCANSTL SHYAMCENT "
+        "VASWANI VISACHROME VRAJ"),
+    "Oil Gas & Consumable Fuels": (
+        "AAKASH ABAN ALPHAGEO ANMOL ANTELOPUS ASIANENE CMLL CONFIPET DEEPINDS DOLPHIN GANDHAR GANESHBE GNRL GSPLTRANS GUJENERGY GULFOILLUB GULFPETRO "
+        "HINDOILEXP IRMENERGY JINDRILL KOTYARK MAHACOAL OILCOUNTUB PANAMAPET PRABHA SINDHUTRAD SOTL VEEDOL"),
+    "Power": (
+        "DPSCLTD ENERGYDEV GIPCL GREENPOWER GVKPIL INA INDOWIND JNPR KARMAENG KPEL RELINFRA SURANAT&P TRIVENIPT UEL"),
+    "Realty": (
+        "AGIIL AJMERA ALEMBICLTD AMJLAND ANSALAPI ANSALBU ARIHANT ARIHANTSUP ARKADE ARVSMART ASHIANA ATALREAL CCCL CINEVISTA COUNCODOS DHARAN DSKULKARNI "
+        "ELDEHSG EMAMIREAL GANESHHOU GEECEE GENCON GOLDENTOBC HAMPTON HBESD HDIL HORIZONIND HUBTOWN KALPATARU KAMANWALA KOLTEPATIL LANCORHOL LPDC MAHLIFE "
+        "MANINFRA MARATHON MAXESTATES MIIL MODIS MPDL NATIONSTD NILAINFRA NILASPACES NIMBSPROJ OMAXE PANSARI PARSVNATH PENINLAND PRAENG PRANAV PROZONER PVP "
+        "RAYMONDREL RRECL RUNWALENTR RUSTOMJEE RVHL SBGLP SHERVANI SHRADDHA SHRADHA SHRIKRISH SHRIRAMPPS SIL SIMPLXREA STLSTRINF SUMIT SUPREME SURAJEST "
+        "SVGLOBAL THAKDEV UNITECH VASCONEQ VEEGALAND VIPULLTD YOGI"),
+    "Services": (
+        "A2ZINFRA AAATECH AARVI ACCURACY ACEINTEG AGL AKG ALANKIT ALLCARGO ALLDIGI ANIKINDS ARSHIYA ASIANTNE ASPINWALL ATL ATLANTAA AVG AWFIS BFUTILITIE "
+        "BLUEDART BLUSPRING BNAGROCHEM CFEL CNL CORALFINAC CRAVATEX CROWN DEVX DHRUV DJML DREAMFOLKS DREDGECORP EASTWEST ECOSMOBLTY EFCIL EKI ELEVATE "
+        "ESSARSHPNG ESSENTIA FMNL FUSIONCX GATEWAY GAYAHWS GICL GLOBALVECT GLOTTIS GOYALALUM HEMIPROP HGS HILINFRA IBULLSLTD ICDSLTD IIRM INDIQUBE INNOVISION "
+        "INOXGREEN JETFREIGHT KAPSTON KERNEX KOTHARIPRO KRYSTAL LAHOTIOV LANCER LANDSMILL LEAPIND MAHESHWARI MAHLOG MAJESAUT MEP MERCANTILE METROGLOBL "
+        "MINALIND MITCON MONOMARK MOTOGENFIN NAVKARCORP NECCLTD NESCO NIRLON NOIDATOLL OBCL OLIL OMFREIGHT ONEPOINT OSWALAGRO PATINTLOG PHOENXINTL PRISMX PTL "
+        "RADIANTCMS RENTOMOJO RIIL RITCO RPSGVENT RUCHINFRA SAICAPI SAKUMA SANGHVIMOV SEAMECLTD SHIVAUM SHYAMTEL SICAGEN SICALLOG SIGIND SKYWAYS SMARTWORKS "
+        "SNOWMAN SOUTHWEST SPCENET SPECTSTM STCINDIA SVLL TARACHAND TCI TCIEXP TEAMLEASE TEXINFRA TIGERLOGS TOTAL TRACXN TRANSWORLD TREL UDS UMAEXPORTS "
+        "VIKASLIFE VRLLOG WCIL WEWIN"),
+    "Telecommunication": (
+        "AKSHOPTFBR BIRLACABLE BONDADA GTL GTLINFRA JPL MROTEK MTNL OPTIEMUS ORIENTCABL PACEDIGITK RCOM STLNETWORK SUYOG TIKONA TNTELE UNIINFO"),
+    "Textiles": (
+        "AARNAV AASTHA ABCIND ADDIND AKSHAR ALOKINDS ALPINETEX AMARJOTHI AMBIKCO ASHIMASYN AXITA AYMSYNTEX BANG BANSWRAS BASML BELLACASA BHANDARI BOMDYEING "
+        "BORANA BRAHMVIRAT BSL BTTL CANTABIL CELEBRITY CENTENKA CLCIND DAMODARIND DCMNVL DCMSIL DIGJAMLMTD DOLLAR DONEAR EASTSILK EUROTEXIND FAZE3Q FIBERWEB "
+        "FILATEX FILATFASH FLEXITUFF GANECOS GARFIBRES GHCLTEXTIL GINNIFILA GLOBALE GLOBE HEADSUP HIMATSEIDE INDIANCARD INDORAMA INDTERRAIN IRISDOREME "
+        "JAIPURKURT JINDWORLD KESORAMIND KKCL KUSUMGAR LAGNAM LAKSHMIMIL LAMBODHARA LAXMICOT LEMERITE LIBAS LOVABLE LOYALTEX LUXIND MAFATIND MANOMAY MARALOVER "
+        "MFML MHLXMIRU MODTHREAD MOHITE MOHITIND MONTECARLO MONTEIL MORARJEE NAGREEKEXP NAHARINDUS NAHARSPING NDL NITINSPIN ORBTEXP PASHUPATI PBMPOLY "
+        "PIONEEREMB PRECOT PREMCO RAJPALAYAM RAJRILTD RELCHEMQ RNBDENIMS RRIL RSWM RUBYMILLS RUPA SALONA SAMBANDAM SANATHAN SANGAMIND SARLAPOLY SBC SGL "
+        "SHEKHAWATI SHIVAMILLS SHIVATEX SIYSIL SOMATEX SONA SPAL SPLIL SPORTKING SRTL SSDL SUMEETINDS SUNRAKSHAK SUPERSPIN SURYALA SURYALAXMI SUTLEJTEX "
+        "SVPGLOB SWARAJ THOMASCOTT TTL UNITEDPOLY VARDHACRLC VARDMNPOLY VCL VGL VINNY VIPCLOTHNG VISHAL VIVIDHA VOITHPAPR VTMLTD WEIZMANIND ZODIACLOTH"),
+    "Utilities": (
+        "AWHCL CEWATER DENTA ECORECO EMSLIMITED JITFINFRA RACE SFCTECH TECHNOCRAF"),
+}
+
+# file names of NSE's index stock lists: index name in small letters without 'nifty', then the name inside ind_….csv
+LIST_FILES = (
+    "50 nifty50list | bank niftybanklist | financialservices niftyfinancelist | midcapselect niftymidcapselect_list | next50 niftynext50list | "
+    "100 nifty100list | 200 nifty200list | 500 nifty500list | midcap50 niftymidcap50list | midcap100 niftymidcap100list | midcap150 niftymidcap150list | "
+    "smallcap50 niftysmallcap50list | smallcap100 niftysmallcap100list | smallcap250 niftysmallcap250list | microcap250 niftymicrocap250_list | "
+    "totalmarket niftytotalmarket_list | auto niftyautolist | privatebank nifty_privatebanklist | psubank niftypsubanklist | it niftyitlist | "
+    "fmcg niftyfmcglist | pharma niftypharmalist | healthcare niftyhealthcarelist | metal niftymetallist | realty niftyrealtylist | "
+    "energy niftyenergylist | oilgas niftyoilgaslist | infrastructure niftyinfralist | media niftymedialist | consumerdurables niftyconsumerdurableslist | "
+    "indiaconsumption niftyconsumptionlist | commodities niftycommoditieslist | servicessector niftyservicelist | chemicals niftyChemicals_list | "
+    "power niftyPower_list | capitalgoods niftyCapitalGoods_list | cement niftyCement_list | indiadefence niftyindiadefence_list | pse niftypselist | "
+    "cpse niftycpselist | telecommunications niftyTelecommunications_list | insurance niftyInsurance_list | capitalmarkets niftyCapitalMarkets_list | "
+    "construction niftyConstruction_list | hospitals niftyHospitals_list | alphalowvolatility30 nifty_alpha_lowvol30list | "
+    "alphaqualitylowvolatility30 nifty_alpha_quality_lowvol30list | alphaqualityvaluelowvolatility30 nifty_alpha_quality_value_lowvol30list | "
+    "largemidcap250 niftylargemidcap250list | midcap150quality50 niftymidcap150quality50list | qualitylowvolatility30 nifty_quality_lowvol30list | "
+    "smeemerge niftysmelist | 100alpha30 nifty100Alpha30list | 100quality30 nifty100Quality30list | 200quality30 nifty200Quality30_list | "
+    "50equalweight Nifty50EqualWeight | 500value50 nifty500Value50_list | aicatalysts niftyaicatalystslist | alpha50 nifty_Alpha_Index | "
+    "commercialtransportservices niftyCommercialTransportServices_list | conglomerate50 niftyConglomerate50_list | "
+    "consumerservices niftyConsumerServices_list | corehousing niftyCoreHousing_list | dividendopportunities50 niftydivopp50list | "
+    "evnewageautomotive niftyEv_NewAgeAutomotive_list | financialservices2550 niftyfinancialservices25_50list | "
+    "financialservicesexbank niftyfinancialservicesexbank_list | growthsectors15 NiftyGrowth_Sectors15_Index | highbeta50 *nifty_High_Beta50_Index | "
+    "housingfinance niftyHousingFinance_list | ipo niftyIPO_list | indiacorporategroupadityabirlagroup nifty_adityabirlalist | "
+    "indiacorporategroupmahindragroup nifty_mahindralist | indiacorporategrouptatagroup nifty_tatalist | "
+    "indiacorporategrouptatagroup25cap nifty_tata25caplist | indiadigital niftyindiadigital_list | indiafpi150 niftyIndiaFPI150_list | "
+    "indiainfrastructurelogistics niftyIndiaInfrastructure_Logistics_list | indiainternet niftyIndiaInternet_list | "
+    "indiamanufacturing niftyindiamanufacturing_list | indianewageconsumption niftyIndiaNewAgeConsumption_list | "
+    "indiarailwayspsu niftyIndiaRailwaysPSU_list | indiaselect5corporategroupsmaatr niftyIndiaSelect5CorporateGroupsMAATR_list | "
+    "indiatourism niftyindiatourism_list | lowvolatility50 *nifty_low_Volatility50_Index | mnc niftymnclist | "
+    "midsmallfinancialservices niftymidsmallfinancailservice_list | midsmallhealthcare niftymidsmallhealthcare_list | "
+    "midsmallittelecom niftymidsmallitAndtelecom_list | midsmallindiaconsumption niftymidsmallindiaconsumption_list | "
+    "midsmallcap400 niftymidsmallcap400list | midsmallcap4005050 niftymidsmallcap4005050_list | "
+    "midsmallcap400momentumquality100 niftyMidSmallcap400MomentumQuality100_list | midcapliquid15 Nifty_Midcap_Liquid15 | "
+    "midcap150momentum50 niftymidcap150momentum50_list | mobility niftymobility_list | nbfc niftyNBFC_list | next100 niftyNext100_list,niftynext100list | "
+    "noncyclicalconsumer niftynon-cyclicalconsumer_list | reitsinvits niftyREITs_InvITs_list | reitsrealty niftyREITsRealty_list | "
+    "retail niftyRetail_list | rural niftyRural_list | smallcap500 niftysmallcap500_list | "
+    "smallcap250momentumquality100 niftysmallcap250momentumquality100_list | "
+    "smallcap250quality50 niftySmallcap250_Quality50_list,niftysmallcap250quality50_list | sugarethanol niftySugarEthanol_list | "
+    "top10equalweight niftytop10EqualWeight_list | top15equalweight niftytop15EqualWeight_list | top20equalweight niftyTop20EqualWeight_list | "
+    "totalmarketmomentumquality50 niftyTotalMarketMomentumQuality50_list | transportationlogistics niftytransportationandlogistics_list | "
+    "waves niftyWaves_list | 100liquid15 Nifty100_Liquid15 | 100lowvolatility30 Nifty100LowVolatility30list | 200alpha30 nifty200alpha30_list | "
+    "200momentum30 nifty200Momentum30_list | 200value30 nifty200Value30_list | 50value20 Nifty50_Value20 | 500equalweight nifty500EqualWeight_list | "
+    "500flexicapquality30 nifty500FlexicapQuality30_list | 500growth50 nifty500Growth50list | 500healthcare nifty500Healthcare_list | "
+    "500largemidsmallequalcapweighted nifty500largemidsmallequalcapweighted_list | 500lowvolatility50 nifty500LowVolatility50_list | "
+    "500momentum50 nifty500Momentum50_list | 500multicap502525 nifty500multicap502525_list | "
+    "500multicapindiamanufacturing503020 nifty500multicapindiamanufacturing503020_list | "
+    "500multicapinfrastructure503020 nifty500multicapinfrastructure503020_list | 500multicapmomentumquality50 nifty500multicapmomentumquality50_list | "
+    "500multifactormqvlv50 nifty500MultifactorMQVLv50_list | 500quality50 nifty500Quality50_list"
+)
+# indices that hold the same stocks as another one, used when they have no file of their own
+SAME_STOCKS = {"Nifty100 Equal Weight": "Nifty 100", "NIFTY50 Equal Weight": "Nifty 50", "Nifty500 Equal Weight": "Nifty 500", "Nifty1000 Equal Weight": "Nifty 1000",
+               "Nifty India Defence Equal Weight": "Nifty India Defence", "Nifty REITs & InvITs 90:10": "Nifty REITs & InvITs"}
+SENSEX = ("ADANIPORTS ASIANPAINT AXISBANK BAJAJFINSV BAJFINANCE BEL BHARTIARTL ETERNAL HCLTECH HDFCBANK HINDUNILVR ICICIBANK INDIGO INFY ITC "
+          "KOTAKBANK LT M&M MARUTI NTPC POWERGRID RELIANCE SBIN SHRIRAMFIN SUNPHARMA TATASTEEL TCS TECHM TITAN ULTRACEMCO")      # from 21 December 2026
+# Yahoo's industry names, used only for new listings that no list above knows yet
+YAHOO_SECTOR = [("Chemicals", r"chemical|agricultural inputs"), ("Forest Materials", r"paper|lumber"), ("Construction Materials", r"building materials"),
+                ("Metals & Mining", r"steel|alumin|copper|gold|silver|metal|coking"), ("Automobile and Auto Components", r"^auto|recreational vehicles"),
+                ("Textiles", r"textile|apparel manufacturing"), ("Consumer Durables", r"furnish|footwear|luxury|consumer electronics|business equipment"),
+                ("Media Entertainment & Publication", r"entertainment|broadcast|publish|advertis|gaming"), ("Telecommunication", r"telecom"),
+                ("Consumer Services", r"retail|stores|lodging|restaurant|resorts|travel|leisure|gambling|education|personal services|internet content"),
+                ("Construction", r"engineering & construction"), ("Services", r"airline|trucking|marine|railroad|airport|logistics|freight|consult|staffing|specialty business|rental|conglomerates|security|waste|distribution"),
+                ("Healthcare", r"drug|biotech|medical|health|diagnostic|pharma"), ("Financial Services", r"bank|insurance|credit|capital markets|asset|mortgage|financial|shell"),
+                ("Realty", r"real estate|reit"), ("Power", r"utilities|solar"), ("Oil Gas & Consumable Fuels", r"oil|gas|coal|uranium"),
+                ("Information Technology", r"software|information technology|computer|scientific|electronic|semiconductor|communication equipment"),
+                ("Fast Moving Consumer Goods", r"food|beverage|tobacco|household|farm products|confection|packaged|grocery|discount"),
+                ("Capital Goods", r"machinery|electrical|aerospace|industrial|packaging|tools|pollution|building products|metal fabrication")]
+
 
 def get(url):
     for attempt in range(3):
@@ -118,12 +328,15 @@ def token_map():
     return out
 
 
-def download(symbols):
+def download(symbols, until=None):
     """Returns {symbol: daily DataFrame}. Missing symbols are tried again once in small groups."""
     got = {}
-    for size, wait in ((60, 2), (15, 6)):
+    for size, wait in ((60, 2), (15, 4)):
         left = [s for s in symbols if s not in got]
         for i in range(0, len(left), size):
+            if until and time.time() > until:
+                print("  time limit reached,", len(left) - i, "stocks not tried")
+                return got
             part = left[i:i + size]
             try:
                 df = yf.download([s + ".NS" for s in part], period="3y", interval="1d", group_by="ticker",
@@ -137,7 +350,7 @@ def download(symbols):
                 except KeyError:
                     continue
                 d = d[(d["Volume"] > 0) & (d["Close"] > 0)]
-                if len(d) >= 30:
+                if len(d) >= 2:
                     got[s] = d
             time.sleep(wait)
         print("Downloaded", len(got), "of", len(symbols))
@@ -155,8 +368,9 @@ def drop_unfinished_day(d, now):
 def state(d):
     """Everything needed to work out the next day's EMAs, average volume and 52-week high."""
     c = d["Close"]
+    recent = d["Volume"].iloc[-19:]
     ema = [round(float(c.ewm(span=n, adjust=False).mean().iloc[-1]), 4) if len(c) >= n else None for n in EMAS]
-    return [round(float(c.iloc[-1]), 2), *ema, int(d["Volume"].iloc[-19:].sum()),
+    return [round(float(c.iloc[-1]), 2), *ema, int(recent.sum() * 19 / len(recent)),
             round(float(d["High"].iloc[-251:].max()), 2)]
 
 
@@ -273,10 +487,9 @@ def ipo_table(day, tokens, names, data):
         found = [[a, names.get(a, a), float(b), dt.datetime.strptime(c, "%d%m%y").date(), 0] for a, b, c in zip(w[::3], w[1::3], w[2::3])]
         found = [x for x in found if x[3] >= start]
     ask = {}
-    for sym, *_, sme in found:
-        if sym not in data:
-            series = next((z for z in ("-SM", "-ST") if sym + z in tokens), "") if sme else ""
-            ask[sym] = sym + series + ".NS"
+    for sym, *_, sme in found:             # asked again even if already downloaded, because this answer includes splits
+        series = next((z for z in ("-SM", "-ST") if sym + z in tokens), "") if sme else ""
+        ask[sym] = sym + series + ".NS"
     got = {}
     for i in range(0, len(ask), 60):
         part = dict(list(ask.items())[i:i + 60])
@@ -306,17 +519,108 @@ def ipo_table(day, tokens, names, data):
 
 
 def share_names():
-    """{symbol: company} of every NSE share and ETF."""
+    """({symbol: company} of every NSE share and ETF, the set of symbols that are shares)."""
     out = {}
     for r in csv.DictReader(io.StringIO(get(EQUITY_LIST))):
         r = {k.strip(): (v or "").strip() for k, v in r.items() if k}
         if r.get("SYMBOL"):
             out[r["SYMBOL"]] = r.get("NAME OF COMPANY", "")
+    shares = set(out)
     for r in csv.DictReader(io.StringIO(get(ETF_LIST))):
         r = {(k or "").strip().lower(): (v or "").strip() for k, v in r.items() if not isinstance(v, list)}
         if r.get("symbol"):
             out.setdefault(r["symbol"], r.get("securityname") or r.get("security name") or r.get("underlying") or "ETF")
+    return out, shares
+
+
+def small(name):
+    return re.sub(r"[^a-z0-9]", "", name.lower().replace(" index", ""))
+
+
+def stock_file(name):
+    """[(symbol, company)] from one NSE index file, or [] if NSE doesn't have it."""
+    for host in LIST_HOSTS:
+        for wait in (2, 0):
+            try:
+                r = requests.get(host + name, headers=WEB, timeout=25)
+            except requests.RequestException:
+                time.sleep(wait)
+                continue
+            if r.ok:
+                rows = [{(k or "").strip().lower(): (v or "").strip() for k, v in x.items() if not isinstance(v, list)}
+                        for x in csv.DictReader(io.StringIO(r.content.decode("utf-8-sig", "replace")))]
+                rows = [(x["symbol"], x.get("company name", "")) for x in rows if re.fullmatch(r"[A-Z0-9&\-]+", x.get("symbol", "")) and not x["symbol"].startswith("DUMMY")]
+                if len(rows) >= 3:
+                    return rows
+            break
+    return []
+
+
+def index_stocks(table, main_name, main_symbols, company):
+    """{index name: "SYMBOL SYMBOL ..."}. NSE changes these about twice a year, so they are read again after 6 days."""
+    names = [x[0] for x in table if x[0] not in ("Sensex", "India VIX", "All NSE stocks")]
+    old, today = OLD.get("cons") or {}, dt.date.today()
+    try:
+        fresh = (today - dt.date.fromisoformat(OLD.get("consday", ""))).days < 6 and len(old) > 60
+    except ValueError:
+        fresh = False
+    out = dict(old)
+    if not fresh:
+        until = time.time() + 300
+        files = {a: b.split(",") for a, b in (z.strip().split(" ") for z in "".join(LIST_FILES).split(" | "))}
+
+        def one(name):
+            k = small(name)
+            if k == "niftyhousing" or name == main_name or time.time() > until:          # NSE's Housing file is years old
+                return name, []
+            for f in files.get(k[5:]) or [f"{k}_list", f"{k}list"]:
+                rows = stock_file(f[1:] + ".csv" if f[0] == "*" else f"ind_{f}.csv")
+                if rows:
+                    return name, rows
+            return name, []
+
+        with ThreadPoolExecutor(6) as pool:
+            for name, rows in pool.map(one, names):
+                if rows and len(rows) * 2 >= len(out.get(name, "").split()):          # half a file is a mistake
+                    out[name] = " ".join(a for a, _ in rows)
+                    company.update({a: b for a, b in rows if a not in company})
+        CONS_DAY[0] = today.isoformat()
+    out[main_name], out["Sensex"] = " ".join(main_symbols), SENSEX
+    for a, b in SAME_STOCKS.items():
+        if a in names and b in out:
+            out.setdefault(a, out[b])
+    out = {k: v for k, v in out.items() if k in names or k in ("Sensex", main_name)}
+    print("Indices with no published stock list:", [n for n in names if n not in out])
     return out
+
+
+def new_sectors(symbols):
+    """{symbol: sector} from Yahoo for a few new listings that no list knows yet."""
+    out = {}
+    for s in symbols[:40]:
+        try:
+            i = yf.Ticker(s + ".NS").get_info()
+        except Exception as e:
+            print("  no sector:", s, type(e).__name__)
+            if "RateLimit" in type(e).__name__:
+                break
+            continue
+        text = str(i.get("industry") or "").lower()
+        hit = next((name for name, words in YAHOO_SECTOR if text and re.search(words, text)), None)
+        if hit:
+            out[s] = hit
+        time.sleep(0.5)
+    print("Sectors found for new listings:", len(out), "of", len(symbols))
+    return out
+
+
+def whole_market(names, data, days):
+    """The average share: every NSE stock counts the same. Starts at 1,000. [closes, last day change %]"""
+    c = pd.DataFrame({s: data[s]["Close"] for s in names})
+    c.index = [x.date() for x in c.index]
+    c = c.groupby(level=0).last().reindex(days[-SPARK - 1:])
+    move = c.ffill().pct_change(fill_method=None).clip(-0.25, 0.25).mean(axis=1).fillna(0)
+    return [round(float(v), 2) for v in (1000 * (1 + move).cumprod()).iloc[-SPARK:]], round(float(move.iloc[-1]) * 100, 2)
 
 
 def attempt(label, work, old):
@@ -334,6 +638,7 @@ def attempt(label, work, old):
 
 NAMES = {}
 OLD = {}
+CONS_DAY = [""]
 
 
 def indices(days, files):
@@ -379,14 +684,14 @@ def strength(names, data):
 
 def pack_candles(d, days):
     """Last candles in paise as [close, open-close, upper wick, lower wick]; 0 where the stock did not trade."""
-    d = d.copy()
-    d.index = [x.date() for x in d.index]
+    d = d.iloc[-3 * len(days):]
+    bars = dict(zip((x.date() for x in d.index), d[["Open", "High", "Low", "Close"]].to_numpy()))
     out = []
     for day in days:
-        if day not in d.index:
+        if day not in bars:
             out.append(0)
             continue
-        o, h, l, c = (int(round(float(v) * 100)) for v in d.loc[day, ["Open", "High", "Low", "Close"]])
+        o, h, l, c = (int(round(float(v) * 100)) for v in bars[day])
         out += [c, o - c, max(h, o, c) - max(o, c), min(o, c) - min(l, o, c)]
     return out
 
@@ -418,66 +723,98 @@ def sectors(rows, data):
 
 
 def main():
+    began = time.time()
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
-    universe, stocks = stock_list()
+    try:
+        with open(OUT) as f:
+            OLD.update(json.load(f))
+    except (OSError, ValueError):
+        pass
+    old = OLD
+    main_name, stocks = stock_list()
     tokens = token_map()
-    data = download([r["Symbol"] for r in stocks])
+    token = lambda s: next((tokens[s + z] for z in ("", "-BE", "-BZ") if s + z in tokens), None)
+    main_set = {r["Symbol"] for r in stocks}
+    names_all, shares = attempt("NSE shares", share_names, None) or ({}, set())
+    before = {x[0]: x for x in old.get("rows", [])}
+    if len(shares) < 1000:                 # NSE's full list can't be read today: use the stocks of the last run
+        shares = set(before)
+    about = {r["Symbol"]: [r["Company Name"], r["Industry"]] for r in stocks}
+    known = {s: k for k, v in SECTOR_OF.items() for s in v.split()}
+    for s in sorted(shares - main_set):
+        if token(s):
+            was = before.get(s, [s, s, "Other"])
+            about[s] = [names_all.get(s) or was[1], known.get(s) or was[2]]
+    print("NSE shares to screen:", len(about))
+
+    data = download(list(main_set))
+    if len(data) < len(main_set) * 0.6:
+        sys.exit(f"FAILED: Yahoo gave prices for only {len(data)} of {len(main_set)} stocks")
+    try:
+        data.update(download([s for s in about if s not in main_set], began + TIME_LIMIT))
+    except Exception as e:
+        print("  smaller stocks incomplete:", type(e).__name__, str(e)[:100])
     data = {s: drop_unfinished_day(d, now) for s, d in data.items()}
-    data = {s: d for s, d in data.items() if len(d) >= 21}
-    if len(data) < len(stocks) * 0.6:
-        sys.exit(f"FAILED: Yahoo gave prices for only {len(data)} of {len(stocks)} stocks")
-    day = Counter(d.index[-1].date() for d in data.values()).most_common(1)[0][0]
+    data = {s: d for s, d in data.items() if len(d) >= 2}
+    day = Counter(data[s].index[-1].date() for s in main_set if s in data).most_common(1)[0][0]
 
     rows, skipped = [], []
-    for r in stocks:
-        s = r["Symbol"]
-        d, token = data.get(s), tokens.get(s) or tokens.get(s + "-BE")
-        if d is None or not token or d.index[-1].date() != day:
+    for s, (company, sector) in about.items():
+        d = data.get(s)
+        if d is None or not token(s) or d.index[-1].date() != day:
             skipped.append(s)
             continue
         b = d.iloc[-1]
         bar = [round(float(b[k]), 2) for k in ("Open", "High", "Low", "Close")] + [int(b["Volume"])]
-        rows.append([s, r["Company Name"], r["Industry"], int(token), bar, state(d.iloc[:-1]), state(d)])
+        rows.append([s, company, sector, int(token(s)), bar, state(d.iloc[:-1]), state(d)])
+    unknown = [x[0] for x in rows if x[2] == "Other"]
+    if unknown:
+        found = attempt("New sectors", lambda: new_sectors(unknown), {})
+        for x in rows:
+            x[2] = (found or {}).get(x[0], x[2])
     rows.sort(key=lambda x: -x[4][3] * x[4][4])
     names = [x[0] for x in rows]
-    seen = Counter(x.date() for s in names for x in data[s].index[-200:])
-    days = sorted(d for d, n in seen.items() if n > len(names) * 0.5)
+    big = [x for x in rows if x[0] in main_set]
+    seen = Counter(x.date() for r in big for x in data[r[0]].index[-200:])
+    days = sorted(d for d, n in seen.items() if n > len(big) * 0.5)
     rank = strength(names, data)
     for x in rows:
         x += [rank[x[0]], pack_candles(data[x[0]], days[-CANDLES:])]
     groups = {}
-    for x in rows:
+    for x in big:
         groups.setdefault(x[2], []).append(x[7][1:])
     group_change = {g: [round(sum(v) / len(v), 2) if (v := [m[i] for m in ms if m[i] is not None]) else None for i in range(3)]
                     for g, ms in groups.items()}
-    try:
-        with open(OUT) as f:
-            old = json.load(f)
-    except (OSError, ValueError):
-        old = {}
-    OLD.update(old)
     files = attempt("Index files", lambda: {d: v for d, v in index_history(days).items() if v}, {}) or {}
-    names_all = attempt("NSE shares", share_names, {}) or {}
     table = attempt("NSE indices", lambda: index_table(days, files, index_codes()), old.get("idx"))
     main_indices = indices(days, files)
     sensex = next((x for x in main_indices if x[0] == "Sensex"), None)
     if sensex and not any(x[0] == "Sensex" for x in table):
         c = attempt("Sensex", lambda: [round(float(v), 2) for v in yf.Ticker("^BSESN").history(period="3mo", auto_adjust=False)["Close"].dropna().iloc[-SPARK:]], [])
         table.insert(1, ["Sensex", "major", 99919000, c or [sensex[1]], sensex[2]])
-    have = {x[0] for x in rows}
-    more = [[s, int(tokens.get(s) or tokens.get(s + "-BE") or tokens.get(s + "-BZ")), n] for s, n in sorted(names_all.items())
-            if s not in have and (s in tokens or s + "-BE" in tokens or s + "-BZ" in tokens)]
-    out = {"v": 8, "date": day.isoformat(), "made": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "universe": universe, "total": len(stocks),
-           "days": [d.isoformat() for d in days[-CANDLES:]], "indices": main_indices, "groups": group_change, "sectors": sectors(rows, data),
+    table = [x for x in table if x[0] != "All NSE stocks"]
+    market = attempt("All NSE stocks", lambda: whole_market(names, data, days), None)
+    if market:
+        at = next((i for i, x in enumerate(table) if x[0] == "India VIX"), len(table))
+        table.insert(at, ["All NSE stocks", "major", 0, *market])
+    cons = attempt("Index stock lists", lambda: index_stocks(table, main_name, [r["Symbol"] for r in stocks], names_all), old.get("cons")) or {}
+    have, part = {x[0] for x in rows}, {}
+    for t in tokens:                       # shares of other kinds, such as SME stocks and REITs, end in -SM, -ST, -RR, -IV
+        if re.search(r"-(SM|ST|RR|IV)$", t):
+            part.setdefault(t[:-3], tokens[t])
+    inside = {s for v in cons.values() for s in v.split()}
+    more = [[s, int(token(s) or part.get(s)), n] for s, n in sorted(names_all.items()) if s not in have and (token(s) or (s in inside and s in part))]
+    out = {"v": 10, "date": day.isoformat(), "made": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "universe": "All NSE stocks", "total": len(about),
+           "days": [d.isoformat() for d in days[-CANDLES:]], "indices": main_indices, "groups": group_change, "sectors": sectors(big, data),
            "idx": table, "world": attempt("Global markets", world_table, old.get("world")),
            "mcx": attempt("MCX", lambda: mcx_table(now.date().isoformat()), old.get("mcx")),
            "ipo": attempt("IPO list", lambda: ipo_table(day, tokens, names_all, data), old.get("ipo")),
-           "more": more or old.get("more", []), "rows": rows}
+           "main": main_name, "cons": cons, "consday": CONS_DAY[0] or old.get("consday", ""), "more": more or old.get("more", []), "rows": rows}
     os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
     with open(OUT, "w") as f:
         json.dump(out, f, separators=(",", ":"))
     print("Skipped", len(skipped), skipped[:40])
-    print(f"HISTORY SUCCESS: {len(rows)} of {len(stocks)} stocks, last day {day}, {os.path.getsize(OUT) // 1024} KB")
+    print(f"HISTORY SUCCESS: {len(rows)} of {len(about)} stocks, last day {day}, {os.path.getsize(OUT) // 1024} KB, {int(time.time() - began) // 60} minutes")
 
 
 if __name__ == "__main__":
