@@ -1,4 +1,4 @@
-"""Builds data/history.json: the daily numbers that the Trade Terminal page needs (Version 10).
+"""Builds data/history.json: the daily numbers that the Trade Terminal page needs (Version 11).
 
 Runs on GitHub every evening. It uses no login and no secrets.
 Prices: Yahoo Finance (daily, split-adjusted). Stock list, index values, index stock lists and IPO list: NSE. MCX contracts: Kite.
@@ -40,6 +40,7 @@ ANGEL_LIST = "https://margincalculator.angelone.in/OpenAPI_File/files/OpenAPIScr
 MAJOR = ["Nifty 50", "Nifty Bank", "Nifty Financial Services", "Nifty Midcap Select", "Nifty Next 50", "Nifty 100", "Nifty 200", "Nifty 500",
          "Nifty Midcap 50", "Nifty Midcap 100", "Nifty Midcap 150", "Nifty Smallcap 50", "Nifty Smallcap 100", "Nifty Smallcap 250",
          "Nifty Microcap 250", "All NSE stocks", "India VIX"]
+ROTATION = ["Nifty 50", "Nifty Next 50", "Nifty 100", "Nifty 200", "Nifty 500", "Nifty Midcap 150", "Nifty Smallcap 250", "Nifty Microcap 250"]
 SECTOR = ["Nifty Auto", "Nifty Private Bank", "Nifty PSU Bank", "Nifty IT", "Nifty FMCG", "Nifty Pharma", "Nifty Healthcare Index", "Nifty Metal",
           "Nifty Realty", "Nifty Energy", "Nifty Oil & Gas", "Nifty Infrastructure", "Nifty Media", "Nifty Consumer Durables", "Nifty India Consumption",
           "Nifty Commodities", "Nifty Services Sector", "Nifty Chemicals", "Nifty Power", "Nifty Capital Goods", "Nifty Cement", "Nifty India Defence",
@@ -533,6 +534,17 @@ def share_names():
     return out, shares
 
 
+def rotations(rows, data, cons):
+    """The sector table again for each stock group that can be chosen on the page. Small groups need fewer stocks in a sector."""
+    out = {"All NSE stocks": sectors(rows, data)}
+    for name in ROTATION:
+        inside = set(cons.get(name, "").split())
+        part = [x for x in rows if x[0] in inside]
+        if len(part) >= 20:
+            out[name] = sectors(part, data, 2 if len(part) <= 100 else 3 if len(part) <= 250 else 5)
+    return out
+
+
 def small(name):
     return re.sub(r"[^a-z0-9]", "", name.lower().replace(" index", ""))
 
@@ -696,7 +708,7 @@ def pack_candles(d, days):
     return out
 
 
-def sectors(rows, data):
+def sectors(rows, data, least=5):
     """Where each sector stands against the average of all stocks, now and 5, 10, 15, 20, 25 days ago.
 
     strength = how far the sector's relative price is above or below its own 50-day average, in %
@@ -711,7 +723,7 @@ def sectors(rows, data):
         groups.setdefault(x[2], []).append(x[0])
     out = []
     for name, members in groups.items():
-        if len(members) < 5:
+        if len(members) < least:
             continue
         rel = ((1 + move[members].mean(axis=1).fillna(0)).cumprod() / market).ewm(span=5, adjust=False).mean()
         strength = (rel / rel.rolling(50).mean() - 1) * 100
@@ -805,7 +817,7 @@ def main():
     inside = {s for v in cons.values() for s in v.split()}
     more = [[s, int(token(s) or part.get(s)), n] for s, n in sorted(names_all.items()) if s not in have and (token(s) or (s in inside and s in part))]
     out = {"v": 10, "date": day.isoformat(), "made": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "universe": "All NSE stocks", "total": len(about),
-           "days": [d.isoformat() for d in days[-CANDLES:]], "indices": main_indices, "groups": group_change, "sectors": sectors(big, data),
+           "days": [d.isoformat() for d in days[-CANDLES:]], "indices": main_indices, "groups": group_change, "sectors": sectors(big, data), "rot": attempt("Rotation of stock groups", lambda: rotations(rows, data, cons), {}),
            "idx": table, "world": attempt("Global markets", world_table, old.get("world")),
            "mcx": attempt("MCX", lambda: mcx_table(now.date().isoformat()), old.get("mcx")),
            "ipo": attempt("IPO list", lambda: ipo_table(day, tokens, names_all, data), old.get("ipo")),
