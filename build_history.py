@@ -1,4 +1,4 @@
-"""Builds data/history.json: the daily numbers that the Trade Terminal page needs (Version 11).
+"""Builds data/history.json: the daily numbers that the Trade Terminal page needs (Version 14).
 
 Runs on GitHub every evening. It uses no login and no secrets.
 Prices: Yahoo Finance (daily, split-adjusted). Stock list, index values, index stock lists and IPO list: NSE. MCX contracts: Kite.
@@ -367,12 +367,12 @@ def drop_unfinished_day(d, now):
 
 
 def state(d):
-    """Everything needed to work out the next day's EMAs, average volume and 52-week high."""
+    """Everything needed to work out the next day's EMAs, average volume, 52-week high and 52-week low."""
     c = d["Close"]
     recent = d["Volume"].iloc[-19:]
     ema = [round(float(c.ewm(span=n, adjust=False).mean().iloc[-1]), 4) if len(c) >= n else None for n in EMAS]
     return [round(float(c.iloc[-1]), 2), *ema, int(recent.sum() * 19 / len(recent)),
-            round(float(d["High"].iloc[-251:].max()), 2)]
+            round(float(d["High"].iloc[-251:].max()), 2), round(float(d["Low"].iloc[-251:].min()), 2)]
 
 
 def change(series, span):
