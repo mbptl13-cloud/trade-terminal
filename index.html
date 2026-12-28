@@ -11,10 +11,10 @@
 <style>
 :root{--ease:cubic-bezier(.2,.8,.2,1);color-scheme:dark;
 --deep:#060809;--deck:#0f1315;--rise:#1c2327;--line:#272f33;--edge:#5a686f;--ink:#f1f4f4;--soft:#a7b2b6;--up:#4adea8;--down:#f4736d;--upbg:rgba(74,222,168,.16);--dnbg:rgba(244,115,109,.17);
---bo:#d08e0e;--tc:#4c9bf0;--rs:#cc4fae;--sec:#8fb3bb;--ready:#93c6ff;--l1:#e3b341;--l2:#4aa3ff;--l3:#a98bff;--l4:#ff8fc7;--l5:#ff9d66;--warnbg:#2c230c;--warn:#ffe2a6;--shade:rgba(0,0,0,.76)}
+--bo:#d08e0e;--tc:#4c9bf0;--rs:#cc4fae;--sec:#8fb3bb;--ready:#93c6ff;--l1:#e3b341;--l2:#4aa3ff;--l3:#a98bff;--l4:#ff8fc7;--l5:#ff9d66;--l6:#35c9dc;--warnbg:#2c230c;--warn:#ffe2a6;--shade:rgba(0,0,0,.76)}
 :root[data-theme=light]{color-scheme:light;
 --deep:#e8eff1;--deck:#fff;--rise:#dce7ea;--line:#c3d2d7;--edge:#7d99a3;--ink:#0b2530;--soft:#47626c;--up:#08784a;--down:#c2302c;--upbg:rgba(8,120,74,.12);--dnbg:rgba(194,48,44,.11);
---bo:#a86e00;--tc:#1d6ad0;--rs:#b02f92;--sec:#4d7480;--ready:#1d6ad0;--l1:#a87800;--l2:#1d6ad0;--l3:#6a45d1;--l4:#c22f7f;--l5:#c4540f;--warnbg:#fff0cc;--warn:#5a3d00;--shade:rgba(11,37,48,.45)}
+--bo:#a86e00;--tc:#1d6ad0;--rs:#b02f92;--sec:#4d7480;--ready:#1d6ad0;--l1:#a87800;--l2:#1d6ad0;--l3:#6a45d1;--l4:#c22f7f;--l5:#c4540f;--l6:#0b7f92;--warnbg:#fff0cc;--warn:#5a3d00;--shade:rgba(11,37,48,.45)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:var(--deep);scrollbar-color:var(--line) transparent}
@@ -50,7 +50,7 @@ h1{font-size:15px;font-weight:600;font-stretch:120%;margin-right:auto}
 .subs::-webkit-scrollbar{display:none}
 .subs button{flex:none;display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.1;font-weight:500;font-stretch:82%;color:var(--soft);white-space:nowrap;padding-bottom:6px;border-bottom:3px solid transparent;transition:border-color .3s,font-size .34s var(--ease),font-stretch .34s var(--ease),font-weight .34s var(--ease),color .2s}
 .subs button[aria-selected=true]{font-size:27px;font-weight:700;font-stretch:116%;color:var(--ink);border-bottom-color:var(--ul)}
-#s-scan{--ul:var(--l1)}#s-watch{--ul:var(--tone)}#s-index{--ul:var(--l2)}#s-sector{--ul:var(--l3)}#s-ipo{--ul:var(--l4)}#s-mcx{--ul:var(--l5)}
+#s-scan{--ul:var(--l1)}#s-watch{--ul:var(--tone)}#s-index{--ul:var(--l2)}#s-sector{--ul:var(--l3)}#s-ipo{--ul:var(--l4)}#s-mcx{--ul:var(--l5)}#s-market{--ul:var(--l6)}
 .subs .sq{width:12px;height:12px}.subs [aria-selected=true] .sq{width:16px;height:16px}
 .subs .plus{border-bottom:0;padding-bottom:0;font-size:15px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
 .sq{flex:none;display:inline-block;width:11px;height:11px;background:var(--c);transition:width .3s,height .3s}
@@ -94,6 +94,12 @@ input[type=color]{width:52px;padding:4px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 /* which stocks, filter and sort */
 .pick{display:flex;gap:6px;margin-top:12px;max-width:640px}.pick .sortby{flex:1;min-width:0}.pick select{font-weight:600}.pick .switch{flex:none}.pick .switch button{padding:0 11px}
+.swap{flex:none;display:flex}.swap:not(:has(>:not([hidden]))){display:none}
+.small{font-size:14px}.meters{display:grid;gap:9px}.meter{display:grid;grid-template-columns:66px 1fr 44px;gap:10px;align-items:center;font-size:14.5px;color:var(--soft)}.meter b{color:var(--ink);font-size:16px;font-weight:600;text-align:right}
+.rail{position:relative;height:9px;background:var(--rise)}.rail i{position:absolute;inset:0 auto 0 0;transition:width .5s var(--ease)}.rail::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--ink)}
+.mcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.mcard{display:grid;grid-template-columns:1fr auto;align-items:baseline;align-content:start;gap:4px 8px;padding:10px 11px;background:var(--deck);border:1px solid var(--line)}.mcard .nm{font-size:15.5px;font-weight:600}.mcard>b{font-size:19px;font-weight:700}
+.tops{grid-column:1/-1;display:grid;gap:3px}.tops>span{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-stretch:86%}.tops>span>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft)}.tops b{font-weight:600;white-space:nowrap}
 .w3 .search{grid-template-columns:1fr auto auto;gap:6px}
 .tools{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;margin-top:12px;max-width:640px}
 .flt,.dirb{display:flex;align-items:center;gap:7px;padding:0 11px;font-size:14.5px;white-space:nowrap}
@@ -207,10 +213,10 @@ svg text{font-family:Saira,sans-serif;font-stretch:88%;fill:var(--soft);font-siz
 .mark{width:13px;height:13px;border:2.5px solid var(--c);border-radius:50%}.mark.fill{background:var(--c)}
 
 .dock{position:fixed;z-index:6;left:0;right:0;bottom:0;background:var(--deck);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.dock div{display:grid;grid-template-columns:repeat(6,1fr);max-width:1160px;margin:0 auto;position:relative}
+.dock div{display:grid;grid-template-columns:repeat(7,1fr);max-width:1160px;margin:0 auto;position:relative}
 .dock button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:62px;font-size:12.5px;font-stretch:86%;color:var(--soft);transition:color .25s}
 .dock button[aria-selected=true]{color:var(--ink);font-weight:600}
-.dock i{position:absolute;top:-1px;left:0;width:16.6667%;height:4px;background:var(--tone);transform:translateX(calc(var(--at,0)*100%));transition:transform .42s var(--ease),background .42s}
+.dock i{position:absolute;top:-1px;left:0;width:14.2857%;height:4px;background:var(--tone);transform:translateX(calc(var(--at,0)*100%));transition:transform .42s var(--ease),background .42s}
 
 dialog{--tone:var(--tc);width:min(540px,100%);max-width:none;max-height:90dvh;margin:auto auto 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom));background:var(--deck);color:var(--ink);border:0;border-top:4px solid var(--ink);overflow-y:auto;overscroll-behavior:contain}
 dialog[open]{animation:rise .36s var(--ease)}
@@ -242,6 +248,7 @@ dialog p{font-size:14.5px;color:var(--soft);margin-top:6px}dialog p.down{color:v
 .flip::view-transition-old(root),.flip::view-transition-new(root){animation:none;mix-blend-mode:normal}
 
 @media(min-width:760px){
+ .mcards{grid-template-columns:repeat(4,minmax(0,1fr))}.meters{max-width:640px}
  .gates{grid-template-columns:repeat(6,1fr)}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
  .tape{grid-template-columns:repeat(3,auto);justify-content:start;gap:48px}.facts{gap:1px 26px}
  .open{grid-template-columns:minmax(0,1fr) 130px 110px}.spark{width:130px}.tile .spark{width:100%}
@@ -266,15 +273,17 @@ dialog p{font-size:14.5px;color:var(--soft);margin-top:6px}dialog p.down{color:v
   <div class="day" id="day"><i></i><div><span id="d0">9:15</span><span id="daytext"></span><span id="d1">15:30</span></div></div>
 </div></header>
 <div id="stage" class="wrap">
+  <section id="s-market" role="tabpanel" aria-labelledby="t-market" hidden></section>
   <section id="s-scan" role="tabpanel" aria-labelledby="t-scan"></section>
   <section id="s-watch" role="tabpanel" aria-labelledby="t-watch" hidden></section>
   <section id="s-index" role="tabpanel" aria-labelledby="t-index" hidden></section>
   <section id="s-sector" role="tabpanel" aria-labelledby="t-sector" hidden></section>
   <section id="s-ipo" role="tabpanel" aria-labelledby="t-ipo" hidden></section>
   <section id="s-mcx" role="tabpanel" aria-labelledby="t-mcx" hidden></section>
-  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 13</p>
+  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 14</p>
 </div>
 <nav class="dock"><div role="tablist"><i></i>
+  <button id="t-market" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M4 20v-7h4v7zM10 20V4h4v16zM16 20V9h4v11z"/></svg>Market</button>
   <button id="t-scan" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Scanners</button>
   <button id="t-watch" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg>Watchlist</button>
   <button id="t-index" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 9-10M15 5h6v6"/></svg>Indices</button>
@@ -409,7 +418,7 @@ let mcx = keep.json("mcx", null); if (!Array.isArray(mcx)) mcx = ["GOLD", "GOLDM
 /* ---------- data ---------- */
 let hist = null, dirty = true, now = new Map(), problem = "Loading daily data…";
 const ticks = new Map(), states = new Map();
-const pack = a => ({c: a[0], e20: a[1], e50: a[2], e100: a[3], e200: a[4], v19: a[5], top: a[6]});
+const pack = a => ({c: a[0], e20: a[1], e50: a[2], e100: a[3], e200: a[4], v19: a[5], top: a[6], low: a[7]});
 async function loadHistory() {
   try {
     const r = await fetch(HISTORY, {cache: "no-cache"});
@@ -428,6 +437,7 @@ async function loadHistory() {
       mcx: new Map((j.mcx || []).map(a => [a[0], {code: a[0], name: a[1], list: a[2].map(z => ({token: String(z[0]), expiry: z[1], lot: z[2]}))}]))};
     hist.rot = new Map(Object.entries(j.rot || {}).map(([n, a]) => [n === ALLNSE ? "all" : "n:" + n, a.map(z => ({name: z[0], n: z[1], pts: z[2]}))]));
     hist.ipoBy = new Map(hist.ipo.map(i => [i.sym, i]));
+    hist.low = hist.rows.some(s => !nil(s.after.low));
     hist.by = new Map(hist.rows.map(s => [s.sym, s]));
     hist.extra = new Map((j.more || []).map(a => [a[0], {sym: a[0], token: String(a[1]), name: a[2], ind: "NSE", k: []}]));
     for (const i of hist.ipo) if (!hist.by.has(i.sym)) hist.extra.set(i.sym, {sym: i.sym, token: i.token, name: i.name, ind: i.sme ? "SME IPO" : "IPO", k: i.k});
@@ -473,7 +483,7 @@ function numbers(s) {
   const ema = (e, n) => e === null ? null : e + 2 / (n + 1) * (bar.c - e);
   return {s, live, at: live ? t.at : 0, o: bar.o, c: bar.c, h: bar.h, l: bar.l, v: bar.v, prev, chg: (bar.c - prev) / prev * 100,
     e20: ema(base.e20, 20), e50: ema(base.e50, 50), e100: ema(base.e100, 100), e200: ema(base.e200, 200),
-    avg: (base.v19 + bar.v) / 20, top: Math.max(base.top, bar.h)};
+    avg: (base.v19 + bar.v) / 20, top: Math.max(base.top, bar.h), top0: base.top, low0: base.low, low: nil(base.low) ? null : Math.min(base.low, bar.l)};
 }
 /* a stock outside the screened list: only its price is known */
 function quote(sym) {
@@ -591,9 +601,9 @@ function work() {
 }
 
 /* ---------- what is open ---------- */
-const VIEWS = ["scan", "watch", "index", "sector", "ipo", "mcx"];
+const VIEWS = ["market", "scan", "watch", "index", "sector", "ipo", "mcx"];
 let view = VIEWS.includes(keep.get("open")) ? keep.get("open") : "scan";
-const sub = {scan: "bo", watch: lists[0].id, index: "major", sector: "today", ipo: "main", ...keep.json("sub", {})};
+const sub = {market: "over", scan: "bo", watch: lists[0].id, index: "major", sector: "today", ipo: "main", ...keep.json("sub", {})};
 const setSub = (w, id) => { sub[w] = id; keep.save("sub", sub); };
 let boView = keep.get("view") === "score" ? "score" : "all", rsView = keep.get("rsview") === "rank" ? "rank" : "all";
 let period = keep.get("period") || "day";
@@ -695,7 +705,7 @@ const BOOK = "M5 2h14v19l-7-5-7 5z";
 
 /* ---------- a stock row, updated in place ---------- */
 function makeRow(kind, sym) {
-  const s = quote(sym).s, r = {}, saver = kind === "bo" || kind === "wl" || kind === "cx";
+  const s = quote(sym).s, r = {}, saver = kind === "bo" || kind === "wl" || kind === "cx" || kind === "mk";
   if (saver) { r.first = btn("save", "", () => saveSheet(sym), {"aria-label": "Save " + sym + " to a watchlist"}); r.first.append(v("svg", {viewBox: "0 0 24 24"}, v("path", {d: BOOK}))); }
   else r.first = h("span", {className: "key" + (kind === "rs" ? "" : " small")});
   r.g = v("svg", {viewBox: "0 0 16 44", class: "candle", "aria-hidden": "true"});
@@ -725,7 +735,7 @@ function updateRow(li, x, ctx) {
   const mine = inLists(s.sym), sig = mine.map(l => l.color).join();
   if (r.sig !== sig + s.sym) {
     r.sig = sig + s.sym; r.sq.replaceChildren(s.sym, ...mine.map(l => square(l.color)));
-    if (kind === "bo" || kind === "wl" || kind === "cx") r.first.firstChild.style.setProperty("--c", mine.length ? mine[0].color : "");
+    if (kind === "bo" || kind === "wl" || kind === "cx" || kind === "mk") r.first.firstChild.style.setProperty("--c", mine.length ? mine[0].color : "");
   }
   if (r.key !== key) {
     r.key = key; glyph(x, r.g);
@@ -736,7 +746,8 @@ function updateRow(li, x, ctx) {
   if (kind === "bo") {
     f.push(fact("Vol", (x.v / x.avg).toFixed(1) + "×"), fact("Traded", "₹" + inr(x.c * x.v / 1e7, 0) + " cr"), fact("Off high", ((1 - x.c / x.top) * 100).toFixed(1) + "%"));
     if (ctx.verdict) f.push(pips(x, "bo"));
-  } else if (kind === "rs") {
+  } else if (kind === "mk") f.push(...ctx.facts(x));
+  else if (kind === "rs") {
     setText(r.first, s.rs === null ? "–" : String(s.rs));
     const d = i => x.idx && s.r && s.r[i] !== null && x.idx.r[i] !== null ? s.r[i] - x.idx.r[i] : null;
     f.push(...["1M", "3M", "6M"].map((n, i) => d(i) === null ? fact(n, "–") : fact(n, signed(d(i), 1), tone(d(i)))));
@@ -838,7 +849,7 @@ function lineChart(k, read, dates, tall) {
 }
 
 /* ---------- which stocks: the same choice in the scanners and in sectors ---------- */
-const uni = {bo: "all", tc: tcFrom === "all" || tcFrom === "lists" ? tcFrom : "l:" + tcFrom, rs: "all", st: "mine", ...keep.json("uni", {})};
+const uni = {bo: "all", tc: tcFrom === "all" || tcFrom === "lists" ? tcFrom : "l:" + tcFrom, rs: "all", mk: "all", st: "mine", ...keep.json("uni", {})};
 const UNIMAIN = ["Nifty 50", "Nifty Next 50", "Nifty 100", "Nifty 200", "Nifty 500", "Nifty Midcap 150", "Nifty Smallcap 250", "Nifty Microcap 250", "Nifty Total Market"];
 const isMine = u => u === "lists" || u.startsWith("l:"), listOf = u => lists.find(l => l.id === u.slice(2));
 const uniSyms = u => u === "all" ? null : u === "lists" ? [...watched()] : u.startsWith("l:") ? (listOf(u) || {syms: []}).syms : hist.cons.get(u.slice(2)) || [];
@@ -863,7 +874,7 @@ const bySector = u => kept("g" + u, () => { const m = new Map(); for (const x of
 
 /* ---------- filter and sort: one bar, the same on every list ---------- */
 const nil = n => n === null || n === undefined || n !== n;
-const back5 = x => x.s.raw ? since(x, 5) : null, back21 = x => x.s.raw ? since(x, 21) : null, traded = x => x.c && x.v ? x.c * x.v / 1e7 : null, volx = x => x.avg ? x.v / x.avg : null, below = x => x.top && x.c ? (1 - x.c / x.top) * 100 : null;
+const back5 = x => x.s.raw ? since(x, 5) : null, back21 = x => x.s.raw ? since(x, 21) : null, traded = x => x.c && x.v ? x.c * x.v / 1e7 : null, volx = x => x.avg ? x.v / x.avg : null, below = x => x.top && x.c ? (1 - x.c / x.top) * 100 : null, above = x => x.low && x.c ? (x.c / x.low - 1) * 100 : null;
 const ipoOf = x => hist.ipoBy.get(x.s.sym), ipoGain = x => move(x.c, ipoOf(x).issue);
 const HI = ["High first", "Low first"], LO = ["Low first", "High first"], AZ = ["A to Z", "Z to A"];
 /* name, value, 1 if the highest comes first, words for the two directions */
@@ -879,6 +890,7 @@ const FIELD = {
   ema: many("Price is above", [["e20", "EMA 20"], ["e50", "EMA 50"], ["e100", "EMA 100"], ["e200", "EMA 200"]], (x, v) => v.every(k => x[k] && x.c > x[k])),
   price: span("Price", "₹", x => x.c), day: span("Day change", "%", x => x.chg), week: span("Week change", "%", back5), month: span("Month change", "%", back21), turn: span("Value traded", "₹ cr", traded), vol: span("Volume against 20-day average", "×", volx),
   rs: span("RS score", "", x => x.s.rs), below: span("Below 52-week high", "%", below),
+  above: span("Above 52-week low", "%", above), gap: span("Opening gap", "%", x => gapOf(x)),
   move: updown(i => i[period]), change: span("Change in the chosen period", "%", i => i[period]), live: many("Prices", [["live", "Live only"]], x => x.live, true), size: span("Number of stocks", "", i => i.part ? i.part.length : hist.cons.has(i.name) ? hist.cons.get(i.name).length : null),
   quad: many("Position", QUADS.map(q => [q.id, q.id]), (x, v) => v.includes(x.q.id)),
   side: many("Against issue price", [["up", "Above"], ["down", "Below"]], (x, v) => v.some(z => z === "up" ? ipoGain(x) >= 0 : ipoGain(x) < 0 && x.c), true), gain: span("Gain since issue", "%", ipoGain), issue: span("Issue price", "₹", x => ipoOf(x).issue),
@@ -898,15 +910,22 @@ const TOOLS = {
   ipo: {title: "IPOs", noun: ["IPO", "IPOs"], first: "listed", sorts: {listed: ["Listing date", x => ipoOf(x).listed, 1, ["Newest first", "Oldest first"]], gain: ["Gain since issue", ipoGain, 1], day: SORT.day, price: SORT.price, issue: ["Issue price", x => ipoOf(x).issue, 1], name: SORT.name}, fields: ["side", "age", "dir", "gain", "day", "price", "issue"]},
   mcx: {title: "MCX", noun: ["scrip", "scrips"], first: "own", sorts: {own: ["My order", null, 0, ["As saved", "Reversed"]], day: ["Day change", x => x.chg, 1], name: ["Name", x => x.m.name, 0, AZ]}, fields: ["dir", "mkind", "day"]}
 };
+const MKSORT = {...SORT, vol: ["Volume ×", ...SORT.vol.slice(1)], turn: ["Value traded", ...SORT.turn.slice(1)], high: ["Near 52W high", ...SORT.high.slice(1)], low: ["Near 52W low", above, 0, ["Nearest first", "Farthest first"]], gap: ["Opening gap", x => gapOf(x), 1]}, MKF = [...STOCKF.slice(0, -1), "above", "gap", "ema"];
+const mkMoved = high => ({move: ["Change", x => mkMove(x), high], ...MKSORT});
+for (const [id, title, first, sorts] of [["up", "Market", "move", mkMoved(1)], ["dn", "Market", "move", {...mkMoved(0)}], ["hi", "Market", "high", MKSORT], ["lo", "Market", "low", MKSORT], ["vol", "Market", "vol", MKSORT], ["val", "Market", "turn", MKSORT], ["gu", "Market", "gap", MKSORT], ["gd", "Market", "gap", {...MKSORT, gap: ["Opening gap", x => gapOf(x), 0]}]])
+  TOOLS["mk_" + id] = {title, first, sorts, fields: MKF, note: "This filter works on every list in Market."};
 const views = keep.json("views", {}), held = {}, saveViews = () => keep.save("views", views);
 for (const id in TOOLS) { const v = views[id]; if (!v || !TOOLS[id].sorts[v.sort] || typeof v.f !== "object") views[id] = {sort: TOOLS[id].first, flip: false, f: {}}; }
+/* the Market lists share one filter. It starts with stocks that traded at least 1 crore, so tiny ones don't fill the top */
+if (!keep.get("mkset")) { views.mk_up.f = {turn: [1, null]}; keep.set("mkset", "1"); keep.save("views", views); }
+{ let f = views.mk_up.f; for (const id in views) if (id.startsWith("mk_")) Object.defineProperty(views[id], "f", {get: () => f, set: z => { f = z; }, enumerable: true}); }
 const used = f => Array.isArray(f) && f.some(n => !nil(n) && n !== "");
 const active = id => TOOLS[id].fields.filter(k => used(views[id].f[k]));
-function arrange(id, all) {
+function arrange(id, all, usual) {
   held[id] = all;
-  const v = views[id], on = active(id), out = on.length ? all.filter(x => on.every(k => FIELD[k].test(x, v.f[k]))) : [...all], [, get, high] = TOOLS[id].sorts[v.sort];
-  if (!get) return v.flip ? out.reverse() : out;
-  const sign = high === 1 !== v.flip ? -1 : 1, val = new Map(out.map(x => [x, get(x)]));
+  const v = views[id], on = active(id), out = on.length ? all.filter(x => on.every(k => FIELD[k].test(x, v.f[k]))) : [...all], [, get, high] = TOOLS[id].sorts[usual ? TOOLS[id].first : v.sort], turned = v.flip && !usual;
+  if (!get) return turned ? out.reverse() : out;
+  const sign = high === 1 !== turned ? -1 : 1, val = new Map(out.map(x => [x, get(x)]));
   return out.sort((a, b) => { const p = val.get(a), q = val.get(b); return nil(p) || nil(q) ? nil(p) - nil(q) : p < q ? -sign : p > q ? sign : 0; });
 }
 const hidden = id => "Your filters hide all " + held[id].length.toLocaleString("en-IN") + ". Remove a filter to see them.";
@@ -943,7 +962,7 @@ function filterSheet(id) {
     const opts = typeof F.opts === "function" ? F.opts() : F.opts, all = opts.map(([z, t]) => { const b = btn("opt", t, () => { const w = v.f[k] || [], had = w.includes(z); v.f[k] = F.one ? had ? [] : [z] : had ? w.filter(q => q !== z) : [...w, z]; changed(); all.forEach((q, i) => press(q, (v.f[k] || []).includes(opts[i][0]))); }); press(b, f.includes(z)); return b; });
     return h("div", {className: "fld wide"}, h("span", {}, F.say), h("div", {className: "opts"}, ...all));
   }));
-  sheet("Filter " + T.title, h("p", {}, "Fill only what you need. Your filter stays on until you remove it."), box, h("div", {className: "acts stick"}, show, btn("btn", "Clear all", () => { v.f = {}; changed(); fill(); })));
+  sheet("Filter " + T.title, h("p", {}, "Fill only what you need. Your filter stays on until you remove it." + (T.note ? " " + T.note : "")), box, h("div", {className: "acts stick"}, show, btn("btn", "Clear all", () => { v.f = {}; changed(); fill(); })));
   fill(); count();
 }
 
@@ -1411,8 +1430,76 @@ function drawMcx() {
   const used = new Set(all.map(x => x.code)); for (const [c, li] of mx.rows) if (!used.has(c)) { li.remove(); mx.rows.delete(c); }
 }
 
+/* ---------- market: what is moving today ---------- */
+const gapOf = x => x.o && x.prev ? (x.o / x.prev - 1) * 100 : null, fromOpen = x => x.o ? (x.c / x.o - 1) * 100 : null;
+let mkPer = "day", mkHigh = "new", mkVol = 2;
+const mkMove = x => mkPer === "day" ? x.chg : since(x, mkPer === "week" ? 5 : 21);
+const mkWhen = () => ({day: liveCount ? "today" : "on the day", week: "in the last 5 trading days", month: "in the last 21 trading days"})[mkPer];
+const volFact = x => fact("Vol", nil(volx(x)) ? "–" : volx(x).toFixed(1) + "×"), turnFact = x => fact("Traded", "₹" + inr(traded(x) || 0, traded(x) < 10 ? 1 : 0) + " cr"), rsFact = x => fact("RS", x.s.rs === null ? "–" : String(x.s.rs));
+const usual = x => [turnFact(x), volFact(x), rsFact(x), fact("Off high", nil(below(x)) ? "–" : below(x).toFixed(1) + "%")];
+const highFacts = x => [fact("52W high", inr(x.top)), fact("Now below it", Math.max(0, below(x)).toFixed(1) + "%"), volFact(x), rsFact(x)];
+const lowFacts = x => [fact("52W low", inr(x.low)), fact("Now above it", Math.max(0, above(x)).toFixed(1) + "%"), volFact(x), rsFact(x)];
+const gapFacts = x => [fact("Opened", pct(gapOf(x), 1), tone(gapOf(x))), fact("Since open", pct(fromOpen(x), 1), tone(fromOpen(x))), volFact(x), turnFact(x)];
+const newHigh = x => x.h > x.top0, newLow = x => !nil(x.low0) && x.l < x.low0;
+/* id: name, which stocks, the figures in each row, what the list is, the switch beside the stock choice, the figure on the overview */
+const MK = {
+  up: {name: "Gainers", test: x => mkMove(x) > 0, facts: usual, say: () => "Up " + mkWhen() + ".", sw: "per"},
+  dn: {name: "Losers", test: x => mkMove(x) < 0, facts: usual, say: () => "Down " + mkWhen() + ".", sw: "per"},
+  hi: {name: "52W high", test: x => mkHigh === "new" ? newHigh(x) : below(x) <= 5, facts: highFacts, say: () => mkHigh === "new" ? "Crossed the 52-week high in this session." : "Price is within 5% of the 52-week high.", sw: "high"},
+  lo: {name: "52W low", test: x => mkHigh === "new" ? newLow(x) : !nil(above(x)) && above(x) <= 5, facts: lowFacts, say: () => mkHigh === "new" ? "Fell below the 52-week low in this session." : "Price is within 5% of the 52-week low.", sw: "high"},
+  vol: {name: "Volume buzzers", test: x => volx(x) >= mkVol, facts: usual, say: () => "Volume is " + mkVol + "× the 20-day average or more.", sw: "vol", big: x => volx(x).toFixed(1) + "×"},
+  val: {name: "Most traded", test: x => traded(x) > 0, facts: usual, say: () => "Ranked by money traded.", big: x => "₹" + inr(traded(x), 0) + " cr"},
+  gu: {name: "Gap up", test: x => gapOf(x) >= 1, facts: gapFacts, say: () => "Opened 1% or more above the last close.", big: x => pct(gapOf(x), 1)},
+  gd: {name: "Gap down", test: x => gapOf(x) <= -1, facts: gapFacts, say: () => "Opened 1% or more below the last close.", big: x => pct(gapOf(x), 1)}
+};
+const mk = lead(); mk.subs = makeSubs(() => sub.market, id => { mk.max = SHOW; setSub("market", id); });
+mk.per = switcher([["day", "Day"], ["week", "Week"], ["month", "Month"]], () => mkPer, x => { mkPer = x; draw(); });
+mk.high = switcher([["new", "New"], ["near", "Within 5%"]], () => mkHigh, x => { mkHigh = x; draw(); });
+mk.vol = switcher([[2, "2×"], [3, "3×"], [5, "5×"]], () => mkVol, x => { mkVol = x; draw(); });
+mk.uni = uniSelect("mk", null, h("div", {className: "swap"}, mk.per.el, mk.high.el, mk.vol.el));
+mk.tools = Object.fromEntries(Object.keys(MK).map(id => [id, toolbar("mk_" + id)])); mk.bars = h("div");
+for (const id in MK) { mk.tools[id].box = h("div", {hidden: true}, mk.tools[id].el, mk.tools[id].chips); mk.bars.append(mk.tools[id].box); }
+mk.none = h("p", {className: "none"}); mk.list = h("ol", {className: "list"}); mk.view = h("div"); mk.page = h("div"); mk.moreB = moreOf(mk);
+mk.page.append(mk.bars, mk.none, mk.list, mk.moreB);
+/* overview: how wide the move is, then the top of each list */
+const splitBar = () => { const a = h("i", {style: "background:var(--up)"}), b = h("i", {style: "background:var(--down)"}), l = h("span", {className: "up"}), r = h("span", {className: "down"}); return {el: [h("div", {className: "breadth"}, a, b), h("div", {className: "key2"}, l, r)], draw(n, m, t, u) { a.style.flexGrow = n || .001; b.style.flexGrow = m || .001; setText(l, n.toLocaleString("en-IN") + " " + t); setText(r, m.toLocaleString("en-IN") + " " + u); }}; };
+mk.ad = splitBar(); mk.hl = splitBar();
+mk.emas = [["e20", "EMA 20"], ["e50", "EMA 50"], ["e100", "EMA 100"], ["e200", "EMA 200"]].map(([k, n]) => { const i = h("i"), b = h("b"); return {k, i, b, el: h("div", {className: "meter"}, h("span", {}, n), h("span", {className: "rail"}, i), b)}; });
+mk.cards = Object.entries(MK).map(([id, m]) => { const n = h("b"), rows = h("span", {className: "tops"}), b = btn("mcard", "", () => { mk.max = SHOW; setSub("market", id); draw(); scrollTo(0, 0); mk.subs.el.querySelector("[aria-selected=true]").scrollIntoView({inline: "center", block: "nearest"}); }); b.append(h("span", {className: "nm"}, m.name), n, rows); return {id, m, n, rows, el: b}; });
+mk.cnote = h("p", {className: "soft small"}); mk.hlrow = h("div", {}, ...mk.hl.el);
+mk.view.append(...mk.ad.el, mk.hlrow, h("h3", {className: "group"}, "Stocks above their average price"), h("div", {className: "meters"}, ...mk.emas.map(e => e.el)), h("h3", {className: "group"}, "Top of each list"), mk.cnote, h("div", {className: "mcards"}, ...mk.cards.map(c => c.el)));
+$("s-market").append(mk.subs.el, ...mk.el, mk.uni.row, mk.view, mk.page);
+/* once trading starts, only stocks that have traded today are counted */
+const mkBase = () => kept("mk" + uni.mk, () => { const p = pool_(uni.mk); return liveCount ? p.filter(x => x.live) : p; });
+function drawOver(base) {
+  const up = base.filter(x => x.chg > 0).length, dn = base.filter(x => x.chg < 0).length;
+  mk.ad.draw(up, dn, "up", "down"); mk.hlrow.hidden = !hist.low; if (hist.low) mk.hl.draw(base.filter(newHigh).length, base.filter(newLow).length, "new 52W highs", "new 52W lows");
+  for (const e of mk.emas) { const p = base.filter(x => x[e.k] !== null), n = p.length ? p.filter(x => x.c > x[e.k]).length / p.length * 100 : 0; e.i.style.width = n + "%"; e.i.style.background = n >= 50 ? "var(--up)" : "var(--down)"; setText(e.b, p.length ? n.toFixed(0) + "%" : "–"); }
+  const on = active("mk_up"); setText(mk.cnote, on.length ? "Your Market filter: " + on.map(k => chipText(k, views.mk_up.f[k])).join(", ") + "." : "No filter is on, so very small stocks are included."); 
+  const was = [mkPer, mkHigh, mkVol]; [mkPer, mkHigh, mkVol] = ["day", "new", 2];
+  for (const c of mk.cards) {
+    const skip = c.id === "lo" && !hist.low, all = skip ? [] : arrange("mk_" + c.id, base.filter(c.m.test), true), big = c.m.big || (x => pct(x.chg)), top = all.slice(0, 3), sig = top.map(x => x.s.sym + big(x)).join();
+    setText(c.n, skip ? "–" : c.id === "val" ? "" : all.length.toLocaleString("en-IN"));
+    if (c.sig !== sig + skip) { c.sig = sig + skip; c.rows.replaceChildren(...(top.length ? top.map(x => h("span", {}, h("span", {}, x.s.sym), h("b", {className: c.id === "vol" || c.id === "val" ? tone(x.chg) : tone(c.m.big ? gapOf(x) : x.chg)}, big(x)))) : [h("span", {}, h("span", {}, skip ? "Preparing" : "None now"))])); }
+  }
+  [mkPer, mkHigh, mkVol] = was;
+}
+function drawMarket() {
+  mk.subs.draw([{id: "over", name: "Overview"}, ...Object.entries(MK).map(([id, m]) => ({id, name: m.name}))]); if (!MK[sub.market]) sub.market = "over";
+  const id = sub.market, m = MK[id], over = !m; mk.view.hidden = !over; mk.page.hidden = over; warnLine(mk, hist && (id !== "lo" || hist.low));
+  if (!hist) { setText(mk.p, problem); return; }
+  mk.uni.draw(); for (const [k, e] of [["per", mk.per], ["high", mk.high], ["vol", mk.vol]]) { e.el.hidden = over || m.sw !== k; e.draw(); }
+  const base = mkBase(), day = liveCount ? "Live. " : "Session of " + niceDay(hist.date) + ". ";
+  if (over) { setText(mk.p, day + "Each stock counts the same."); tally(mk.n, base.filter(x => x.chg > 0).length, "of " + base.length + " up"); drawOver(base); return; }
+  for (const k in MK) mk.tools[k].box.hidden = k !== id; mk.tools[id].draw(); setText(mk.p, day + m.say());
+  const all = id === "lo" && !hist.low ? [] : base.filter(m.test), out = arrange("mk_" + id, all);
+  tally(mk.n, out.length, out.length === all.length ? out.length === 1 ? "stock" : "stocks" : "of " + all.length);
+  setText(mk.none, out.length || (id === "lo" && !hist.low) ? "" : all.length ? hidden("mk_" + id) : id === "vol" ? "No stock here has reached " + mkVol + "× its average volume yet. Volume builds up through the day." : "No stock is on this list right now."); mk.none.hidden = !mk.none.textContent;
+  mk.list.hidden = !out.length; mk.moreB.hidden = out.length <= mk.max; sync(mk.list, out.slice(0, mk.max), "mk", {facts: m.facts, change: m.sw === "per" ? mkMove : null});
+}
+
 /* ---------- draw the open screen ---------- */
-const DRAW = {scan: drawScan, watch: drawWatch, index: drawIndex, sector: drawSector, ipo: drawIpo, mcx: drawMcx};
+const DRAW = {market: drawMarket, scan: drawScan, watch: drawWatch, index: drawIndex, sector: drawSector, ipo: drawIpo, mcx: drawMcx};
 function draw() {
   dirty = false;
   if (hist) work();
