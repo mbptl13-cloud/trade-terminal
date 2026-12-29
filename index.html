@@ -307,7 +307,7 @@ details{border-bottom:1px solid var(--line);--c:var(--ink)}summary{display:flex;
   <section id="s-ipo" role="tabpanel" aria-labelledby="t-ipo" hidden></section>
   <section id="s-mcx" role="tabpanel" aria-labelledby="t-mcx" hidden></section>
   <section id="s-info" role="tabpanel" aria-labelledby="t-info" hidden></section>
-  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 16</p>
+  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 17</p>
 </div>
 <nav class="dock"><div role="tablist"><i></i>
   <button id="t-market" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M4 20v-7h4v7zM10 20V4h4v16zM16 20V9h4v11z"/></svg>Market</button>
@@ -478,7 +478,7 @@ async function loadHistory() {
     if (!r.ok) throw new Error(r.status === 404 ? "not ready" : "HTTP " + r.status);
     const j = await r.json();
     const cons = new Map(Object.entries(j.cons || {}).map(([n, t]) => [n, t.split(" ")])), main = new Set(cons.get(j.main) || []);
-    hist = {cons, v10: !!j.cons, v11: j.v >= 11, market: j.market || null, trades: j.trades && j.trades.all ? j.trades : null, shut: j.shut || [], fno: j.fno && j.fno.base ? {base: new Set(j.fno.base.split(" ")), moves: new Map()} : null, date: j.date, made: j.made || "", days: j.days || [], full: !!j.days, v8: !!j.idx, groups: j.groups || {},
+    hist = {cons, v10: !!j.cons, v11: j.v >= 11, market: j.market || null, trades: j.trades && j.trades.all ? j.trades : null, shut: j.shut || [], asked: j.total || 0, fno: j.fno && j.fno.base ? {base: new Set(j.fno.base.split(" ")), moves: new Map()} : null, date: j.date, made: j.made || "", days: j.days || [], full: !!j.days, v8: !!j.idx, groups: j.groups || {},
       indices: (j.indices || []).map(a => ({name: a[0], c: a[1], chg: a[2], r: a[3]})),
       sectors: (j.sectors || []).map(a => ({name: a[0], n: a[1], pts: a[2]})),
       rows: j.rows.map(a => ({sym: a[0], name: a[1], ind: a[2], token: String(a[3]), id: "1:" + a[3], main: !main.size || main.has(a[0]),
@@ -639,6 +639,7 @@ const backOf = w => w === "tc" && usualBO() ? 20 : BACK[w];
 const okTC = x => conds.tc.every(c => !c.on || TLIB[c.id].test(x, c.v, c.p));
 /* goes through all days of one stock and marks the days on which each scan passed */
 function walk(m) {
+  m.num = new Uint8Array(m.n);
   const T = newBook(m), s = m.s, y = {s: {sym: s.sym, ind: s.ind, main: s.main, rs: null}, past: true}, top = [], anyBO = conds.bo.some(c => c.on), anyRS = conds.rs.some(c => c.on), anyTC = conds.tc.some(c => c.on), usual = usualBO(), idx = deep.move[bench] || deep.move["Nifty 50"] || [];
   let stair = m.stairs.length - 2, sum = 0, i = 0; m.hit.fill(0); y.ago = k => i >= k ? (m.c[i] / m.c[i - k] - 1) * 100 : null;
   for (; i < m.n; i++) {
@@ -660,6 +661,7 @@ function walk(m) {
     let hit = raw && okBO(y) ? 1 : 0; if (anyTC && okTC(y)) hit |= 2; if (anyRS && y.s.rs && conds.rs.every(c => !c.on || LIB[c.id].test(y, c.v))) hit |= 4;
     m.hit[i] = hit;
     if (i === m.n - 1) { y.lows = [...T.low]; y.sig = T.b && {...T.b}; m.y = {...y, s}; }
+    if (raw && i > m.book[0]) m.num[i] = Math.min(255, y.nth);
     close_(T, y, raw, okSignal(y), deep.days[d]);
     if (i === m.book[0]) { /* the signals before the first day we have. They are only known for the original Breakout conditions */
       T.passed = m.book[1]; const old = usual ? m.book[2].map(([ago, nth, l, v, low, trend]) => ({at: T.seen - ago, day: i >= ago ? deep.days[m.day[i - ago]] : "", l: l / 100, v, low: low ? low / 100 : Infinity, trend: !!trend, ok: okSignal({nth})})) : [];
@@ -883,6 +885,7 @@ function staleness() {
   const t = Date.now(), end = Date.parse(istDay(t)) + (istMin(t) >= 1200 ? 864e5 : 0); let gap = 0;
   for (let d = Date.parse(hist.date) + 864e5; d < end; d += 864e5) if (new Date(d).getUTCDay() % 6 && !hist.shut.includes(new Date(d).toISOString().slice(0, 10))) gap++;
   return [gap ? "Daily data ends on " + niceDay(hist.date, true) + ". If the market was open after that, the buy prices here are old: run Daily history in GitHub Actions, then refresh." : "",
+    hist.asked && hist.rows.length < hist.asked * .9 ? "Only " + hist.rows.length.toLocaleString("en-IN") + " of " + hist.asked.toLocaleString("en-IN") + " stocks have prices, so a scan can miss some. Run Daily history in GitHub Actions, then refresh." : "",
     !deep.stamp && (deep.state === "none" || deep.state === "bad") ? PASTWORD[deep.state] + " Until then the first 4 signals rule and the tight candle can't be checked." : "",
     oddCount ? plural(oddCount, "stock is", "stocks are") + " left out today because of a split, bonus or very large gap." : "",
     pool.some(p => p.full) ? "Angel One allows 3 connections at a time, so some smaller stocks show their last close. Close the terminal on your other device to get them live." : ""].filter(Boolean).join(" ");
@@ -933,6 +936,14 @@ function pips(x, w) {
   conds[w].forEach((c, i) => { if (c.on) p.append(h("i", {className: x.got[w][i] ? "on" : ""})); });
   return h("span", {}, p, " ", x.miss[w].length ? "Misses " + x.miss[w].map(c => LIB[c.id].name(c.v)).join(", ") : "Passes all");
 }
+/* which Breakout this is since EMA 50 crossed above EMA 200: today's, or the last one before today */
+const sigMax = () => { const c = conds.bo.find(q => q.id === "nth"); return c && c.on ? c.v : null; };
+function signal(x) {
+  if (x.extra || nil(x.nth)) return null;
+  const now = okBO(x, COUNTED), n = now ? x.nth : x.up ? x.nth - 1 : 0;
+  return {n, now: now && n > 0, day: !now && n && x.sig ? x.sig.day : ""};
+}
+function signalText(g, x) { const m = sigMax(); return "Signal " + g.n + (m === null ? "" : g.n > m ? ", over the limit of " + m : " of " + m) + (g.now ? ", " + (x.live ? "today" : niceDay(hist.date)) : g.day ? ", " + niceDay(g.day) : ""); }
 function updateRow(li, x, ctx) {
   const r = li.r, s = x.s, kind = li.kind, key = [x.c, x.v, x.h, x.l].join();
   if (r.last && x.c && r.last !== x.c) { r.px.className = "px " + (x.c > r.last ? "hi" : "lo"); setTimeout(() => { r.px.className = "px"; }, 60); }
@@ -986,6 +997,8 @@ function updateRow(li, x, ctx) {
   else f.push(fact("RS", s.rs === null ? "–" : String(s.rs)), fact("Vol", (x.v / x.avg).toFixed(1) + "×"), fact("Week", since(x, 5) === null ? "–" : pct(since(x, 5), 1), tone(since(x, 5) || 0)), fact("Month", since(x, 21) === null ? "–" : pct(since(x, 21), 1), tone(since(x, 21) || 0)));
   r.facts.replaceChildren(...f);
   if (!x.extra) {
+    const g = signal(x), late = g && sigMax() !== null && g.n > sigMax();
+    if (g && g.n) tags.push(tag(late ? "sec" : "bo", signalText(g, x))); else if (g && (kind === "bo" || kind === "tc")) tags.push(tag("sec", "No signal yet"));
     if (kind !== "bo" && x.bo) tags.push(tag("bo", "Breakout"));
     if (kind !== "tc" && x.tc && (x.tc.st === "ready" || x.tc.st === "go")) tags.push(tag("tc", x.tc.st === "go" ? "Tight, above buy price" : "Tight, ready"));
     if (kind !== "rs" && x.rs) tags.push(tag("rs", "RS " + s.rs));
@@ -1021,12 +1034,21 @@ function bars(s) {
 }
 const links = sym => h("div", {className: "acts"}, btn("btn", "Save to watchlist", () => saveSheet(sym)),
   h("a", {className: "btn", href: "https://www.tradingview.com/chart/?symbol=NSE%3A" + encodeURIComponent(sym.replace(/[&-]/g, "_")), target: "_blank", rel: "noopener noreferrer"}, "Open in TradingView"));
+/* all Breakout days since the EMA cross, oldest first */
+function signalList(x) {
+  const g = signal(x), m = deep.fresh ? deep.by.get(x.s.sym) : null; if (!g) return "";
+  if (!g.n) return h("p", {className: "read"}, "No Breakout signal since EMA 50 last crossed above EMA 200.");
+  const out = []; let want = g.now ? g.n - 1 : g.n;
+  if (g.now) out.push("no. " + g.n + (x.live ? " today" : " on " + niceDay(hist.date)));
+  if (m && m.num) for (let i = m.n - (g.now && !x.live ? 2 : 1); i >= 0 && want > 0; i--) if (m.num[i] === want) { out.push("no. " + want + " on " + niceDay(deep.days[m.day[i]], false, deep.days[m.day[i]].slice(0, 4) !== hist.date.slice(0, 4))); want--; }
+  return h("p", {className: "read"}, "Breakout signals since EMA 50 crossed above EMA 200: " + (out.length ? out.reverse().join(", ") : String(g.n)) + (want > 0 ? ". Older ones are not in the loaded candles." : "."));
+}
 function details(box, x) {
   const s = x.s, k = s.raw ? bars(s).slice() : [], t = x.tc;
   if (x.live && k.length) { const d = istDay(x.at); k.push({d, o: x.o, h: x.h, l: x.l, c: x.c, v: k[0].v === undefined ? undefined : x.v, avg: x.avg, hit: (x.bo ? 1 : 0) | (t && t.day === d && t.st === "ready" ? 2 : 0) | (x.rs ? 4 : 0)}); }
   if (k.length <= 5) { box.replaceChildren(h("p", {className: "read"}, s.name.replace(/\.$/, "")), links(s.sym)); return; }
   const lv = [["EMA 20", x.e20], ["EMA 50", x.e50]], ok = t && !["wait", "none"].includes(t.st); if (ok) lv.push(["Buy", t.hi], ["SL", t.sl]);
-  box.replaceChildren(...picture(s, k.slice(-chartDays), lv.filter(z => z[1]), ""), links(s.sym));
+  box.replaceChildren(...picture(s, k.slice(-chartDays), lv.filter(z => z[1]), ""), signalList(x), links(s.sym));
 }
 /* the chart with its words and buttons */
 function picture(s, k, levels, mark) {
@@ -1125,6 +1147,7 @@ const updown = get => many("Show", [["up", "Up"], ["down", "Down"]], (x, v) => v
 const KIND = {Bullion: /^(GOLD|SILVER)/, Energy: /^(CRUDE|NAT|ELEC)/, "Base metals": /^(COPPER|ZINC|ALUM|LEAD|NICKEL|STEEL)/, "Farm goods": /^(MENTHA|COTTON|KAPAS|CARDAMOM|SUNOIL)/, Indices: /DEX$/};
 const FIELD = {
   dir: updown(x => x.chg), sector: many("Sector", () => [...new Set((hist ? hist.rows : []).map(s => s.ind))].sort().map(n => [n, SHORT[n] || n]), (x, v) => v.includes(x.s.ind)),
+  signo: many("Breakout signal number", [["1", "Signal 1"], ["2", "Signal 2"], ["3", "Signal 3"], ["4", "Signal 4"], ["5", "Signal 5 or more"], ["0", "No signal yet"]], (x, v) => { const g = signal(x); return !!g && v.includes(String(Math.min(5, g.n))); }),
   tags: many("Only stocks in all of these", [["bo", "Breakout"], ["rs", "RS"], ["tc", "Tight"], ["mine", "My watchlists"]], (x, v) => !x.extra && v.every(k => ALSO[k][1](x))),
   ema: many("Price is above", [["e20", "EMA 20"], ["e50", "EMA 50"], ["e100", "EMA 100"], ["e200", "EMA 200"]], (x, v) => v.every(k => x[k] && x.c > x[k])),
   price: span("Price", "₹", x => x.c), day: span("Day change", "%", x => x.chg), week: span("Week change", "%", back5), month: span("Month change", "%", back21), turn: span("Value traded", "₹ cr", traded), vol: span("Volume against 20-day average", "×", volx),
@@ -1136,7 +1159,7 @@ const FIELD = {
   age: many("Listed in the", [["31", "Last month"], ["92", "Last 3 months"], ["183", "Last 6 months"]], (x, v) => Date.now() - Date.parse(ipoOf(x).listed) <= v[0] * 864e5, true),
   mkind: many("Kind", Object.keys(KIND).map(k => [k, k]), (x, v) => v.some(k => KIND[k].test(x.code)))
 };
-const STOCKF = ["dir", "sector", "tags", "price", "day", "week", "month", "turn", "vol", "rs", "below", "ema"], NOTAGS = STOCKF.filter(k => k !== "tags");
+const STOCKF = ["dir", "sector", "signo", "tags", "price", "day", "week", "month", "turn", "vol", "rs", "below", "ema"], NOTAGS = STOCKF.filter(k => k !== "tags");
 const TOOLS = {
   bo: {title: "Breakout", first: "best", sorts: {best: ["Best match", x => x.chg - 1000 * x.miss.bo.length, 1, ["Best first", "Best last"]], ...SORT}, fields: NOTAGS},
   tc: {title: "Tight candle", first: "high", sorts: {...SORT, tight: ["Tightest candle", x => x.tc ? x.tc.range / x.tc.usual : null, 0, ["Tightest first", "Widest first"]]}, fields: STOCKF},
@@ -1403,6 +1426,7 @@ function pastRow(w, m, i, o, tap) {
   let avg = 0; for (let j = i - 19; j <= i; j++) avg += j < 0 ? NaN : m.v[j] / 20;
   if (w === "rs") f.push(fact("RS", String(m.rs[i])));
   f.push(fact("Vol", avg === avg ? (m.v[i] / avg).toFixed(1) + "×" : "–"), fact("Traded", "₹" + inr(c * m.v[i] / 1e7, 0) + " cr"), fact("Off high", ((1 - c / topOf(m, i)) * 100).toFixed(1) + "%"));
+  if (m.num && w !== "rs") { let k = w === "tc" ? i - 1 : i; if (w === "tc") while (k > 0 && !m.num[k]) k--; if (m.num[k]) f.push(fact("Signal", String(m.num[k]))); }
   let buy = c, from = i + 1, lv = [];
   if (w === "tc") {
     const get = id => { const z = conds.tc.find(q => q.id === id && q.on); return z ? z.v : null; }, sl = get("sl"), gap = get("gap"), hi = m.h[i], j = i + 1; lv = [["Buy", hi], ["SL", sl === null ? 0 : hi * (1 - sl / 100)]];
@@ -1854,7 +1878,7 @@ const GUIDES = {
     h("h3", {}, "Your day in 5 steps"), steps([["Before 9:15:", "tap Log in at the top and log in to Angel One. You do this once each trading day."], ["Check the market:", "in Scanners, the line under the title says if Nifty 500 is above its EMA 50. Above means new buys are allowed."], ["Find a buy:", "open Scanners, then Tight candle. Ready stocks show a Buy above price and an SL."], ["During the day:", "a stock moves to Above the buy price when it crosses. You place the order yourself in your broker app."], ["Evening:", "daily data updates by itself after the market closes. Check your open trades and move the SL if your rules say so."]]),
     h("h3", {}, "The colours"), h("ul", {className: "sws"}, swatch("var(--up)", "Green: price is up, or a profit"), swatch("var(--down)", "Red: price is down, or a loss"), swatch("var(--bo)", "Amber: Breakout scanner"), swatch("var(--tc)", "Blue: Tight candle scanner"), swatch("var(--rs)", "Pink: RS scanner"), swatch("var(--sec)", "Grey: sector"))],
   tabs: () => [fold("t1", "Market", say("The mood of the whole market in one look."), listing([["Overview:", "how many stocks are up or down, new 52-week highs and lows, and how many are above their EMAs."], ["Gainers and Losers:", "for a day, week or month."], ["52W high and low:", "stocks that made a new one today, or are within 5% of it."], ["Volume buzzers:", "trading far more than usual."], ["Most traded, Gap up and Gap down:", "where the money is, and what opened far from the last close."]])),
-    fold("t2", "Scanners", say("Your three scans. Tap a condition box to switch it on or off. Edit changes the numbers."), listing([["Breakout:", "strong stocks that jumped today on big volume."], ["Tight candle:", "quiet days after a Breakout. This is where you find the buy price."], ["RS:", "stocks doing better than the index and their sector."], ["Near misses:", "stocks that miss only one or two conditions."], ["Overlap:", "shows only stocks that are in two scans at once."], ["Past days:", "which stocks passed on any earlier day."]])),
+    fold("t2", "Scanners", say("Your three scans. Tap a condition box to switch it on or off. Edit changes the numbers."), listing([["Breakout:", "strong stocks that jumped today on big volume."], ["Tight candle:", "quiet days after a Breakout. This is where you find the buy price."], ["RS:", "stocks doing better than the index and their sector."], ["Near misses:", "stocks that miss only one or two conditions."], ["Small boxes:", "one box for each condition. Filled means passed, empty means failed."], ["Signal number:", "which Breakout it is since EMA 50 crossed above EMA 200, and its date. Your rules use only the first 4."], ["Overlap:", "shows only stocks that are in two scans at once."], ["Past days:", "which stocks passed on any earlier day."]])),
     fold("t3", "Watchlist", say("Your own lists, each with its own colour. Tap the bookmark beside any stock to save it. A small square of that colour then shows beside the stock everywhere.")),
     fold("t4", "Indices", say("Global markets, Indian indices and your own lists. Tap a tile to see its chart and every stock inside it.")),
     fold("t5", "Sectors", listing([["Today:", "which sectors are up or down for a day, week or month."], ["Rotation:", "where money is moving. Leading is strong and gaining. Improving is weak but gaining. Weakening is strong but losing. Lagging is weak and losing."]])),
@@ -1867,7 +1891,7 @@ const GUIDES = {
     h("h3", {}, "Selling"), h("div", {className: "rtable"}, ...[["When", "What to do", "Buy at ₹500"], ["First 5 days", "Only the 7% SL works", "SL ₹465"], ["After 5 days", "EMA 20 exit starts", "SL ₹465"], ["Touches +10%", "SL moves to −3% from the next day", "SL ₹485"], ["Touches +20%", "SL moves to the buy price from the next day", "SL ₹500"], ["Touches +30%", "Don't sell. EMA 20 exit stops, EMA 50 exit starts", "SL ₹500"]].map((r, i) => h("div", {className: i ? "" : "hd"}, ...r.map(t => h("span", {}, t))))),
     listing([["EMA 20 exit:", "a red candle closes below EMA 20, then its low breaks. Sell all. Cancel it if a day closes back above EMA 20."], ["EMA 50 exit:", "a day closes below EMA 50. Sell all at that close."], ["After any exit:", "the same stock needs a new Breakout."]]),
     h("h3", {}, "Remember"), say("Most trades lose a little and a few win big, so many losses in a row are normal. In your tests about 2 of 3 trades lost. Past results don't promise future profit. This is not investment advice.")],
-  words: () => [words([["52-week high", "The highest price of the last one year."], ["Average volume", "How many shares trade on a usual day, over 20 days. Volume 2× means twice that."], ["Breakout", "A strong jump with big volume that can start a new rise."], ["Candle", "One day's price: open, high, low and close. Green closed higher than it opened, red closed lower."], ["crore and lakh", "₹1 crore is ₹1,00,00,000. ₹1 lakh is ₹1,00,000."], ["EMA", "Average price that gives more weight to recent days. EMA 20 uses about 20 days. Price above it means the trend is up."], ["F&O", "Futures and options. Stocks on that list are left out by your rules."], ["Gap up, gap down", "The day opened above or below the last close."], ["Inside bar", "A candle whose high and low are both inside the candle before it. The stock is resting."], ["Nifty 500", "The 500 biggest companies on NSE. Used to judge the whole market."], ["RS score", "Relative strength from 1 to 99. 90 means it did better than about 90% of all stocks."], ["SL (stop loss)", "The price at which you accept a small loss and sell."], ["Tight candle", "A quiet, small day after a Breakout. Its high is the buy price."], ["R", "Your first risk in a trade. +2R means you earned twice what you risked."]])],
+  words: () => [words([["52-week high", "The highest price of the last one year."], ["Average volume", "How many shares trade on a usual day, over 20 days. Volume 2× means twice that."], ["Breakout", "A strong jump with big volume that can start a new rise."], ["Candle", "One day's price: open, high, low and close. Green closed higher than it opened, red closed lower."], ["crore and lakh", "₹1 crore is ₹1,00,00,000. ₹1 lakh is ₹1,00,000."], ["EMA", "Average price that gives more weight to recent days. EMA 20 uses about 20 days. Price above it means the trend is up."], ["F&O", "Futures and options. Stocks on that list are left out by your rules."], ["Gap up, gap down", "The day opened above or below the last close."], ["Inside bar", "A candle whose high and low are both inside the candle before it. The stock is resting."], ["Nifty 500", "The 500 biggest companies on NSE. Used to judge the whole market."], ["RS score", "Relative strength from 1 to 99. 90 means it did better than about 90% of all stocks."], ["Signal", "One Breakout day. Signal 2 means the second Breakout since EMA 50 crossed above EMA 200. The count starts again after a new cross."], ["SL (stop loss)", "The price at which you accept a small loss and sell."], ["Tight candle", "A quiet, small day after a Breakout. Its high is the buy price."], ["R", "Your first risk in a trade. +2R means you earned twice what you risked."]])],
   help: () => [fold("h1", "It doesn't say Live", listing(["Tap Log in and log in to Angel One. Each login lasts one day.", "Prices are live from 9:15 to 3:30, Monday to Friday, except holidays.", "Close the terminal on your other device. Angel One allows only 3 connections."])),
     fold("h2", "The daily data is old", steps(["Open your trade-terminal page on GitHub.", "Tap Actions, then Daily history, then Run workflow.", "Wait about 10 minutes and refresh this page."])),
     fold("h3", "Moving to another phone or PC", say("Your watchlists and settings are saved only in this browser. Tap Log in at the top, then Copy backup. On the other device, paste it in the same place and tap Restore backup.")),

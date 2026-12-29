@@ -1,4 +1,4 @@
-"""Builds data/history.json: the daily numbers that the Trade Terminal page needs (Version 16).
+"""Builds data/history.json: the daily numbers that the Trade Terminal page needs (Version 17).
 
 Runs on GitHub every evening. It uses no login and no secrets.
 Prices: Yahoo Finance (daily, split-adjusted). Stock list, index values, index stock lists and IPO list: NSE. MCX contracts: Kite.
@@ -377,11 +377,12 @@ def drop_unfinished_day(d, now):
 
 
 def day_prices(day):
-    """NSE's own prices of one day: {symbol: (previous close, open, high, low, close, volume)}. Empty if NSE has no file for that day."""
+    """NSE's own prices of one day: {symbol: (previous close, open, high, low, close, volume)}. Empty if NSE has no file for that day.
+    On a holiday NSE can put out the file of the day before again, so the date inside the file must be the day itself."""
     out, text = {}, get(DAY_FILE % day.strftime("%d%m%Y"))
-    keys = ("SYMBOL", "SERIES", "PREV_CLOSE", "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "TTL_TRD_QNTY")
+    keys = ("DATE1", "SYMBOL", "SERIES", "PREV_CLOSE", "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "TTL_TRD_QNTY")
     if "TTL_TRD_QNTY" not in text[:400]:
-        text, keys = "", ("TckrSymb", "SctySrs", "PrvsClsgPric", "OpnPric", "HghPric", "LwPric", "ClsPric", "TtlTradgVol")
+        text, keys = "", ("TradDt", "TckrSymb", "SctySrs", "PrvsClsgPric", "OpnPric", "HghPric", "LwPric", "ClsPric", "TtlTradgVol")
         try:
             r = requests.get(DAY_FILE_2 % day.strftime("%Y%m%d"), headers=WEB, timeout=40)
             if r.ok:
@@ -391,13 +392,17 @@ def day_prices(day):
             print("  ", type(e).__name__, "NSE day file")
     for r in csv.DictReader(io.StringIO(text), skipinitialspace=True):
         r = {(k or "").strip(): (v or "").strip() for k, v in r.items() if not isinstance(v, list)}
-        if r.get(keys[1]) in ("EQ", "BE", "BZ", "SM", "ST") and (r[keys[0]] not in out or r[keys[1]] in ("EQ", "SM")):
+        if r.get(keys[2]) in ("EQ", "BE", "BZ", "SM", "ST") and (r[keys[1]] not in out or r[keys[2]] in ("EQ", "SM")):
+            inside = pd.to_datetime(r.get(keys[0]), errors="coerce", dayfirst="-" in r.get(keys[0], "")[:3])
+            if not pd.isna(inside) and inside.date() != day:
+                print("  NSE file of", day, "is really of", inside.date())
+                return {}
             try:
-                n = tuple(float(r[k]) for k in keys[2:])
+                n = tuple(float(r[k]) for k in keys[3:])
             except (KeyError, ValueError):
                 continue
             if min(n[1:]) > 0:
-                out[r[keys[0]]] = n
+                out[r[keys[1]]] = n
     return out if len(out) > 1000 else {}
 
 
@@ -409,6 +414,12 @@ def late_days(data, main_set, now):
     while d <= end and (d - last).days <= 12:
         if d.weekday() < 5:
             p = day_prices(d)
+            if p and files:                                     # the same prices again: a holiday
+                before = files[max(files)]
+                both = [s for s in p if s in before]
+                if sum(p[s][4:] == before[s][4:] for s in both) > len(both) * 0.5:
+                    print("  NSE file of", d, "repeats the day before")
+                    p = {}
             if p:
                 files[d] = p
             elif last < d < now.date():
@@ -1591,6 +1602,8 @@ def main():
         b = d.iloc[-1]
         bar = [round(float(b[k]), 2) for k in ("Open", "High", "Low", "Close")] + [int(b["Volume"])]
         rows.append([s, company, sector, int(token(s)), bar, state(d.iloc[:-1]), state(d)])
+    if old.get("date") == day.isoformat() and len(rows) < len(old.get("rows", [])) * 0.9:
+        sys.exit(f"FAILED: prices of {day} for only {len(rows)} stocks. The last copy has {len(old['rows'])}, so it is kept")
     unknown = [x[0] for x in rows if x[2] == "Other"]
     if unknown:
         found = attempt("New sectors", lambda: new_sectors(unknown), {})
