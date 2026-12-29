@@ -54,10 +54,9 @@ h1{font-size:15px;font-weight:600;font-stretch:120%;margin-right:auto}
 .subs .sq{width:12px;height:12px}.subs [aria-selected=true] .sq{width:16px;height:16px}
 .subs .plus{border-bottom:0;padding-bottom:0;font-size:15px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
 .sq{flex:none;display:inline-block;width:11px;height:11px;background:var(--c);transition:width .3s,height .3s}
-.lead{display:grid;grid-template-columns:1fr auto;align-items:end;gap:2px 14px;padding-left:12px;margin-top:12px;border-left:5px solid var(--tone);transition:border-color .3s}
-.lead p{font-size:14.5px;color:var(--soft);max-width:64ch}
-.tally{font-size:25px;line-height:1.05;font-weight:700;font-stretch:90%;text-align:right;white-space:nowrap}
-.tally small{font-size:14px;font-weight:400;color:var(--soft)}
+.state{display:flex;align-items:center;gap:10px;margin-top:14px}.state p{flex:1;min-width:0;font-size:15.5px;line-height:1.35;max-width:64ch}
+.tally{font-size:27px;line-height:1.05;font-weight:700;font-stretch:90%;text-align:right;white-space:nowrap}
+.tally small{font-size:15px;font-weight:400;color:var(--soft)}
 .warn{margin-top:12px;padding:10px 12px;font-size:14.5px;background:var(--warnbg);color:var(--warn);border-left:3px solid var(--bo)}
 
 .gates{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
@@ -69,7 +68,7 @@ h1{font-size:15px;font-weight:600;font-stretch:120%;margin-right:auto}
 
 .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;font-size:14.5px}
 .switch{display:flex;background:var(--deck);border:1px solid var(--line)}
-.switch button{padding:0 12px;color:var(--soft);transition:background .25s,color .25s}
+.switch button{text-align:center;padding:0 12px;color:var(--soft);transition:background .25s,color .25s}
 .switch button[aria-pressed=true]{background:var(--ink);color:var(--deck);font-weight:600}
 .also{display:flex;align-items:center;gap:6px;font-stretch:88%}.also span{margin-right:3px}
 .also button{display:flex;align-items:center;gap:7px;padding:0 10px;background:var(--deck);border:1px solid var(--line);color:var(--soft);transition:background .25s,color .25s}
@@ -83,8 +82,8 @@ input,textarea,select{width:100%;min-height:46px;padding:10px 12px;background:va
 input::placeholder,textarea::placeholder{color:var(--soft);opacity:1}
 input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--tone);margin:0;flex:none}
 input[type=color]{width:52px;padding:4px}
-.search{position:relative;margin-top:12px;display:grid;grid-template-columns:1fr auto;gap:8px}
-.search.one{grid-template-columns:1fr}
+.onerow{position:relative;display:flex;gap:8px;margin-top:14px;max-width:760px}.onerow>*{flex:none}.onerow>:first-child{flex:1;min-width:0}.onerow .pick{margin:0;max-width:none}.onerow .switch button{flex:1;padding:0 4px;min-width:40px}
+.under{margin-top:8px;max-width:760px}.under .switch button{flex:1}.under:not(:has(>:not([hidden]))){display:none}
 .found{position:absolute;z-index:4;top:100%;left:0;right:0;background:var(--deck);border:1px solid var(--edge);box-shadow:0 14px 30px rgba(0,0,0,.3);max-height:320px;overflow:auto}
 .found button{display:grid;grid-template-columns:1fr auto;gap:12px;width:100%;padding:9px 12px;border-bottom:1px solid var(--line)}
 .found small{color:var(--soft);display:block}
@@ -94,16 +93,14 @@ input[type=color]{width:52px;padding:4px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 /* which stocks, filter and sort */
 .pick{display:flex;gap:6px;margin-top:12px;max-width:640px}.pick .sortby{flex:1;min-width:0}.pick select{font-weight:600}.pick .switch{flex:none}.pick .switch button{padding:0 11px}
-.swap{flex:none;display:flex}.swap:not(:has(>:not([hidden]))){display:none}
 .small{font-size:14px}.meters{display:grid;gap:9px}.meter{display:grid;grid-template-columns:66px 1fr 44px;gap:10px;align-items:center;font-size:14.5px;color:var(--soft)}.meter b{color:var(--ink);font-size:16px;font-weight:600;text-align:right}
 .rail{position:relative;height:9px;background:var(--rise)}.rail i{position:absolute;inset:0 auto 0 0;transition:width .5s var(--ease)}.rail::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--ink)}
 .mcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
 .mcard{display:grid;grid-template-columns:1fr auto;align-items:baseline;align-content:start;gap:4px 8px;padding:10px 11px;background:var(--deck);border:1px solid var(--line)}.mcard .nm{font-size:15.5px;font-weight:600}.mcard>b{font-size:19px;font-weight:700}
 .tops{grid-column:1/-1;display:grid;gap:3px}.tops>span{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-stretch:86%}.tops>span>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft)}.tops b{font-weight:600;white-space:nowrap}
-.w3 .search{grid-template-columns:1fr auto auto;gap:6px}
-.tools{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;margin-top:12px;max-width:640px}
-.flt,.dirb{display:flex;align-items:center;gap:7px;padding:0 11px;font-size:14.5px;white-space:nowrap}
-.tools svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:transform .3s var(--ease)}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:12px;max-width:640px}
+.flt,.dirb{display:flex;align-items:center;gap:8px;padding:0 12px;font-size:15px;white-space:nowrap}
+.flt svg{width:19px;height:19px}.tools svg{width:17px;height:17px}.flt svg,.tools svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:transform .3s var(--ease)}
 .flt b{min-width:20px;padding:0 5px;background:var(--deck);color:var(--ink);font-size:13px;line-height:20px;text-align:center}.flt[aria-pressed=true]{background:var(--ink);color:var(--deck);border-color:var(--ink)}
 .dirb{font-weight:400;font-stretch:84%}
 .sortby{position:relative}.sortby span{position:absolute;left:11px;top:6px;font-size:11px;line-height:1;color:var(--soft);pointer-events:none}.sortby select{height:46px;padding:15px 8px 2px 7px;font-size:15px;font-stretch:88%;text-overflow:ellipsis}
@@ -118,15 +115,15 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-
 
 .list{margin-top:14px;border-top:1px solid var(--line)}
 .stock{border-bottom:1px solid var(--line)}
-.line{display:grid;grid-template-columns:36px 14px minmax(0,1fr);column-gap:9px;align-items:start}
-.line.k{grid-template-columns:44px 14px minmax(0,1fr)}.line.m{grid-template-columns:14px minmax(0,1fr)}
-.save{width:36px;min-height:56px;display:grid;place-items:center start}
-.save svg{width:19px;height:21px;fill:var(--c,none);stroke:var(--c,var(--soft));stroke-width:1.7;transition:fill .25s}
-.candle{width:14px;height:44px;margin-top:9px}
-.key{width:44px;min-height:56px;display:grid;place-items:center start;font-size:20px;font-weight:700;font-stretch:78%;line-height:1}
+.line{display:grid;grid-template-columns:44px 14px minmax(0,1fr);column-gap:9px;align-items:start}
+.line.m{grid-template-columns:14px minmax(0,1fr)}
+.save{width:44px;min-height:60px;display:grid;place-items:center start}
+.save.bin svg{width:21px;fill:none;stroke:var(--soft);stroke-linecap:round;stroke-linejoin:round}.save svg{width:21px;height:23px;fill:var(--c,none);stroke:var(--c,var(--soft));stroke-width:1.7;transition:fill .25s}
+.candle{width:14px;height:44px;margin-top:13px}
+.key{width:44px;min-height:60px;display:grid;place-items:center start;font-size:20px;font-weight:700;font-stretch:78%;line-height:1}
 .key.small{font-size:16.5px}
-.open{display:grid;grid-template-columns:minmax(0,1fr) 66px auto;gap:0 12px;width:100%;padding:9px 0}
-.sym{font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;gap:0 5px}
+.open{display:grid;grid-template-columns:minmax(0,1fr) 66px auto;gap:0 12px;width:100%;padding:13px 0 14px}
+.sym{font-size:18px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;gap:0 5px}
 .sym .sq{width:8px;height:8px}.sym .sq:first-of-type{margin-left:3px}
 .px{font-size:17px;font-weight:600;line-height:1.3;text-align:right;padding:0 4px;margin-right:-4px;transition:background 1.1s}
 .px.hi{background:color-mix(in srgb,var(--up) 38%,transparent);transition:none}.px.lo{background:color-mix(in srgb,var(--down) 38%,transparent);transition:none}
@@ -134,26 +131,22 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-
 .spark{grid-row:1/3;grid-column:2;width:66px;height:36px;align-self:center;overflow:visible}
 .chg{justify-self:end;align-self:start;font-size:14px;line-height:1;font-weight:600;padding:4px 6px;margin-top:2px}
 .chg.up{background:var(--upbg)}.chg.down{background:var(--dnbg)}
-.facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:1px 14px;font-size:13.5px;color:var(--soft);padding-top:4px}
+.facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 20px;font-size:15px;color:var(--soft);padding-top:7px}.facts:empty{display:none}
 .facts b{color:var(--ink);font-weight:600}.facts b.up{color:var(--up)}.facts b.down{color:var(--down)}
-.tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}.tags:empty{display:none}
-.tag{font-size:12.5px;line-height:1;padding:4px 7px 4px 6px;font-weight:600;background:color-mix(in srgb,var(--c) 20%,var(--deck));border-left:3px solid var(--c)}
+.tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:8px}.tags:empty{display:none}
+.tag{display:flex;align-items:center;gap:7px;font-size:14px;line-height:1.2;font-weight:500;color:var(--soft)}.tag::before{content:"";width:9px;height:9px;background:var(--c)}
 .pips{display:inline-flex;gap:3px;align-items:center;margin-right:2px}
 .pips i{width:12px;height:7px;border:1px solid var(--tone)}.pips i.on{background:var(--tone)}
 .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s var(--ease)}
 .more>div{overflow:hidden;min-height:0}.on>.more{grid-template-rows:1fr}
-.in{padding:2px 0 16px}
+.in{padding:2px 0 18px}
+.dl{display:grid;grid-template-columns:auto 1fr;margin:8px 0 4px;font-size:15px;max-width:620px}.dl dt,.dl dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line)}.dl dt{color:var(--soft);padding-right:16px}.dl dd{font-weight:600;text-align:right}.dl .pips{margin:0 6px 0 0}
 .end{padding:14px 0;color:var(--soft);font-size:14.5px;max-width:74ch}
 .none{padding:22px 0 8px;font-size:16px;max-width:52ch}
 .stateword{flex-basis:100%;font-weight:700;font-stretch:112%;font-size:15px;color:var(--ink)}
 .stateword.up{color:var(--up)}.stateword.down{color:var(--down)}.stateword.soft{color:var(--soft)}.stateword.ready{color:var(--ready)}
-.stock[data-st=go]{background:linear-gradient(90deg,var(--upbg),transparent 75%)}
-.stock[data-st=ready]{background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 16%,transparent),transparent 75%)}
 .group{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;margin:22px 0 8px;font-size:17px;font-weight:600}
 .group small{font-size:14px;font-weight:400;color:var(--soft)}
-.squeeze{position:relative;height:7px;margin:7px 0 2px;background:var(--rise);grid-column:1/-1}
-.squeeze i{position:absolute;inset:0 auto 0 0;background:var(--tc);transition:width .5s var(--ease)}
-.squeeze u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 
 /* one index: change buttons and the tab for its stocks */
 .cxval{text-align:left;margin-top:8px}
@@ -204,7 +197,6 @@ svg text{font-family:Saira,sans-serif;font-stretch:88%;fill:var(--soft);font-siz
 .band{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 8px;background:var(--deck);border:1px solid var(--line);font-size:13.5px;font-stretch:84%;color:var(--soft)}
 .band::before{content:"";width:11px;height:15px;border:1px solid var(--c)}
 .band[aria-pressed=true]{color:var(--ink);border-color:var(--edge)}.band[aria-pressed=true]::before{background:color-mix(in srgb,var(--c) 60%,transparent)}
-.mkt{display:flex;gap:8px;align-items:baseline;margin-top:10px;font-size:14.5px}.mkt .sq{transform:translateY(1px)}
 .search.two3{grid-template-columns:minmax(0,1fr) auto auto;gap:6px}.search.two3 .btn{padding:0 11px}
 .days{margin-top:30px;padding-top:16px;border-top:4px solid var(--c);scroll-margin-top:150px}
 .days h3{margin:0;font-size:20px;font-weight:700;font-stretch:108%}.days>p{font-size:14.5px;color:var(--soft);max-width:70ch;margin-top:3px}
@@ -239,7 +231,7 @@ dialog[open]{animation:rise .36s var(--ease)}
 dialog::backdrop{background:var(--shade)}
 dialog h2{font-size:21px;line-height:1.2;overflow-wrap:anywhere}dialog h3{font-size:16px;margin-top:20px}
 dialog label.t{display:block;margin:14px 0 5px;font-size:14.5px}
-dialog p{font-size:14.5px;color:var(--soft);margin-top:6px}dialog p.down{color:var(--down)}
+dialog p{font-size:14.5px;color:var(--soft);margin-top:6px}dialog p.down{color:var(--down)}dialog .acts+p{margin-top:14px}
 .dhead{display:flex;justify-content:space-between;align-items:center;gap:14px;position:sticky;top:-16px;margin-top:-16px;padding-top:12px;background:var(--deck);z-index:2}
 .cond{display:grid;grid-template-columns:22px 1fr auto;gap:4px 12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .cond .val{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--soft)}.cond .val input[type=number]{width:92px;text-align:right}
@@ -251,7 +243,7 @@ dialog p{font-size:14.5px;color:var(--soft);margin-top:6px}dialog p.down{color:v
 .colors button[aria-pressed=true]{outline:3px solid var(--ink)}
 #log{font-size:13.5px;color:var(--soft);margin-top:8px}#log li{padding:2px 0;overflow-wrap:anywhere}
 .toast{position:fixed;z-index:9;left:12px;right:12px;top:12px;margin:auto;max-width:520px;padding:13px 16px;background:var(--ink);color:var(--deep);font-weight:600;transform:translateY(-160%);transition:transform .45s var(--ease)}
-.toast.go{background:var(--up);color:var(--deep)}.toast.show{transform:none}
+.toast button{min-height:0;margin:-6px 0;padding:6px 2px 6px 16px;font-weight:700;text-decoration:underline;text-underline-offset:3px}.toast:has(button){display:flex;justify-content:space-between;align-items:center}.toast:not(.show){visibility:hidden}.toast.go{background:var(--up);color:var(--deep)}.toast.show{transform:none}
 .foot{padding:26px 0 18px;font-size:13.5px;color:var(--soft);max-width:70ch}
 
 #stage{view-transition-name:stage}.top{view-transition-name:top}.dock{view-transition-name:dock}
@@ -273,10 +265,11 @@ details{border-bottom:1px solid var(--line);--c:var(--ink)}summary{display:flex;
 .words dt{font-weight:700;font-size:16.5px;margin-top:14px}.words dd{color:var(--soft)}
 .rtable{margin:8px 0 6px;border-top:1px solid var(--line)}.rtable div{display:grid;grid-template-columns:1fr 1.7fr .8fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.35}.rtable .hd{color:var(--soft);font-size:13.5px}.rtable div:not(.hd) span:first-child{font-weight:600}.rtable span:last-child{text-align:right}
 
+@media(max-width:384px){.line{grid-template-columns:28px 14px minmax(0,1fr);column-gap:8px}.save,.key{width:28px}.key{font-size:18px}.key.small{font-size:14px}.sym{font-size:17px}.open{grid-template-columns:minmax(0,1fr) 50px auto;gap:0 9px}.open .spark{width:50px}.facts{gap:2px 16px}}
 @media(min-width:760px){
  .mcards{grid-template-columns:repeat(4,minmax(0,1fr))}.meters{max-width:640px}
- .gates{grid-template-columns:repeat(6,1fr)}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
- .tape{grid-template-columns:repeat(3,auto);justify-content:start;gap:48px}.facts{gap:1px 26px}
+ .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .tape{grid-template-columns:repeat(3,auto);justify-content:start;gap:48px}.facts{gap:2px 26px}dialog .gates{grid-template-columns:repeat(3,1fr)}
  .open{grid-template-columns:minmax(0,1fr) 130px 110px}.spark{width:130px}.tile .spark{width:100%}
  .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:34px;align-items:start}
  dialog{margin:auto;border-top-width:4px}
@@ -307,7 +300,7 @@ details{border-bottom:1px solid var(--line);--c:var(--ink)}summary{display:flex;
   <section id="s-ipo" role="tabpanel" aria-labelledby="t-ipo" hidden></section>
   <section id="s-mcx" role="tabpanel" aria-labelledby="t-mcx" hidden></section>
   <section id="s-info" role="tabpanel" aria-labelledby="t-info" hidden></section>
-  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 17</p>
+  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 18</p>
 </div>
 <nav class="dock"><div role="tablist"><i></i>
   <button id="t-market" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M4 20v-7h4v7zM10 20V4h4v16zM16 20V9h4v11z"/></svg>Market</button>
@@ -836,9 +829,22 @@ function makeSubs(get, set) {
   }};
 }
 function lead() {
-  const p = h("p"), n = h("div", {className: "tally"}), warn = h("p", {className: "warn", hidden: true});
-  return {el: [h("div", {className: "lead"}, p, n), warn], p, n, warn};
+  const sq = square("var(--up)"), p = h("p"), n = h("div", {className: "tally"}), warn = h("p", {className: "warn", hidden: true}); sq.hidden = true;
+  return {el: [h("div", {className: "state"}, sq, p, n), warn], sq, p, n, warn};
 }
+/* the first line of Breakout and Tight candle: may you buy today or not */
+function marketState(l) {
+  const m = hist && hist.market; l.sq.hidden = !m; if (!m) { setText(l.p, basis()); return; }
+  const up = m[0] > m[1]; l.sq.style.setProperty("--c", up ? "var(--up)" : "var(--down)"); setText(l.p, up ? "Market is good, new buys allowed" : "Market is weak, no new buys");
+}
+function marketWhy() {
+  const m = hist && hist.market; if (!m) return "";
+  const up = m[0] > m[1]; return "Nifty 500 closed " + (up ? "above" : "below") + " its EMA 50 (" + inr(m[0], 0) + (up ? " > " : " < ") + inr(m[1], 0) + ") on " + niceDay(m[2]) + ". ";
+}
+/* one row above every list: search, Filter, and one button for the rest */
+const oneRow = (...kids) => h("div", {className: "onerow"}, ...kids);
+function moreSheet(title, tone, ...kids) { sheet(title, ...kids); if (tone) $("sheet").style.setProperty("--tone", tone); }
+const editB = (w, name) => btn("btn", "Edit conditions", () => condSheet(w), {"aria-label": "Edit " + name + " conditions"});
 function tally(box, n, of) { n = n.toLocaleString("en-IN"); of = of.replace(/\d{4,}/, z => Number(z).toLocaleString("en-IN")); const t = n + " " + of; if (box.t !== t) { box.t = t; box.replaceChildren(n, h("small", {}, " " + of)); } }
 function switcher(options, get, set) {
   const box = h("div", {className: "switch"}), all = options.map(([id, text]) => { const b = btn("", text, () => { set(id); }); box.append(b); return [id, b]; });
@@ -847,7 +853,7 @@ function switcher(options, get, set) {
 const periods = after => switcher([["day", "Day"], ["week", "Week"], ["month", "Month"]], () => period, x => { period = x; keep.set("period", x); (after || draw)(); });
 const ALSO = {bo: ["BO", x => x.bo], rs: ["RS", x => x.rs], tc: ["Tight", x => x.tc && (x.tc.st === "ready" || x.tc.st === "go")], mine: ["Watchlist", x => x.mine]};
 function alsoRow(which, ids) {
-  const box = h("div", {className: "also"}, h("span", {className: "soft"}, "Overlap"));
+  const box = h("div", {className: "also"});
   const all = ids.map(id => { const b = btn("", ALSO[id][0], () => { const s = also[which]; s.has(id) ? s.delete(id) : s.add(id); draw(); }); b.style.setProperty("--c", TAGS[id] || "var(--ink)"); box.append(b); return [id, b]; });
   return {el: box, draw: () => all.forEach(([id, b]) => press(b, also[which].has(id)))};
 }
@@ -861,10 +867,9 @@ function match(q, pool, max) {
   }
   return out.sort((a, b) => a[0] - b[0] || a[1].sym.length - b[1].sym.length).slice(0, max).map(z => z[1]);
 }
-function searchBox(which, text, ...more) {
+function searchBox(which, text) {
   const i = h("input", {type: "search", placeholder: text, autocomplete: "off", spellcheck: false, "aria-label": text});
-  i.oninput = () => { find[which] = i.value; draw(); };
-  return h("div", {className: "search" + (more.length > 1 ? " two3" : more.length ? "" : " one")}, i, ...more);
+  i.oninput = () => { find[which] = i.value; draw(); }; return i;
 }
 /* a search box that adds things to a list */
 function adder(text, pool, has, add) {
@@ -912,29 +917,29 @@ const fact = (name, val, cls) => h("span", {}, name + " ", h("b", {className: cl
 const tag = (kind, text) => { const t = h("span", {className: "tag"}, text); t.style.setProperty("--c", TAGS[kind]); return t; };
 const STATE = {go: ["Above the buy price", "up"], ready: ["Ready", "ready"], skip: ["Opened too high, skip", "down"], fail: ["Below the candle's low", "down"], wait: ["Waiting for a tight candle", ""], none: ["No tight candle setup", "soft"]};
 const crore = n => n >= 1e7 ? (n / 1e7).toFixed(2) + " cr" : n >= 1e5 ? (n / 1e5).toFixed(2) + " lakh" : Math.round(n).toLocaleString("en-IN");
-const BOOK = "M5 2h14v19l-7-5-7 5z";
+const BOOK = "M5 2h14v19l-7-5-7 5z", BIN = "M4 6.5h16M9 6.5V3h6v3.5M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6";
 
 /* ---------- a stock row, updated in place ---------- */
 function makeRow(kind, sym) {
-  const s = quote(sym).s, r = {}, saver = kind === "bo" || kind === "wl" || kind === "cx" || kind === "mk";
-  if (saver) { r.first = btn("save", "", () => saveSheet(sym), {"aria-label": "Save " + sym + " to a watchlist"}); r.first.append(v("svg", {viewBox: "0 0 24 24"}, v("path", {d: BOOK}))); }
+  const s = quote(sym).s, r = {}, saver = ["bo", "tc", "cx", "mk"].includes(kind);
+  if (kind === "wl") { r.first = btn("save bin", "", () => removeFrom(cur(), sym), {"aria-label": "Delete " + sym + " from this watchlist"}); r.first.append(v("svg", {viewBox: "0 0 24 24"}, v("path", {d: BIN}))); }
+  else if (saver) { r.first = btn("save", "", () => saveSheet(sym), {"aria-label": "Save " + sym + " to a watchlist"}); r.first.append(v("svg", {viewBox: "0 0 24 24"}, v("path", {d: BOOK}))); }
   else r.first = h("span", {className: "key" + (kind === "rs" ? "" : " small")});
   r.g = v("svg", {viewBox: "0 0 16 44", class: "candle", "aria-hidden": "true"});
   r.sq = h("span", {className: "sym"}); r.px = h("span", {className: "px"}); r.chg = h("span", {className: "chg"}); r.sp = sparkBox(66, 36);
-  r.facts = h("span", {className: "facts"}); r.tags = h("span", {className: "tags"}); r.word = h("span", {className: "stateword"});
+  r.facts = h("span", {className: "facts"}); r.tags = h("span", {className: "tags"}); 
   r.open = btn("open", "", () => { const k = kind + sym; opened.has(k) ? opened.delete(k) : opened.add(k); draw(); });
   r.open.append(r.sq, r.sp, r.px, h("span", {className: "ind"}, kind === "ipo" || !s.raw ? s.name.replace(/ (Limited|Ltd\.?)$/i, "") : SHORT[s.ind] || s.ind), r.chg);
-  if (kind === "tc") { r.fill = h("i"); r.cut = h("u"); r.open.append(h("span", {className: "squeeze"}, r.fill, r.cut)); }
   r.open.append(r.facts, r.tags);
   r.in = h("div", {className: "in"});
-  const li = h("li", {className: "stock"}, h("div", {className: "line" + (saver ? "" : " k")}, r.first, r.g, r.open), h("div", {className: "more"}, h("div", {}, r.in)));
+  const li = h("li", {className: "stock"}, h("div", {className: "line"}, r.first, r.g, r.open), h("div", {className: "more"}, h("div", {}, r.in)));
   li.r = r; li.kind = kind;
   return li;
 }
 function pips(x, w) {
   const p = h("span", {className: "pips"});
   conds[w].forEach((c, i) => { if (c.on) p.append(h("i", {className: x.got[w][i] ? "on" : ""})); });
-  return h("span", {}, p, " ", x.miss[w].length ? "Misses " + x.miss[w].map(c => LIB[c.id].name(c.v)).join(", ") : "Passes all");
+  return p;
 }
 /* which Breakout this is since EMA 50 crossed above EMA 200: today's, or the last one before today */
 const sigMax = () => { const c = conds.bo.find(q => q.id === "nth"); return c && c.on ? c.v : null; };
@@ -943,7 +948,7 @@ function signal(x) {
   const now = okBO(x, COUNTED), n = now ? x.nth : x.up ? x.nth - 1 : 0;
   return {n, now: now && n > 0, day: !now && n && x.sig ? x.sig.day : ""};
 }
-function signalText(g, x) { const m = sigMax(); return "Signal " + g.n + (m === null ? "" : g.n > m ? ", over the limit of " + m : " of " + m) + (g.now ? ", " + (x.live ? "today" : niceDay(hist.date)) : g.day ? ", " + niceDay(g.day) : ""); }
+function signalText(g) { const m = sigMax(); return "Signal " + g.n + (m === null ? "" : g.n > m ? ", over the limit of " + m : " of " + m); }
 function updateRow(li, x, ctx) {
   const r = li.r, s = x.s, kind = li.kind, key = [x.c, x.v, x.h, x.l].join();
   if (r.last && x.c && r.last !== x.c) { r.px.className = "px " + (x.c > r.last ? "hi" : "lo"); setTimeout(() => { r.px.className = "px"; }, 60); }
@@ -951,63 +956,51 @@ function updateRow(li, x, ctx) {
   setText(r.px, x.c === null ? "–" : inr(x.c));
   const ch = ctx.change ? ctx.change(x) : x.chg, none = ch === null || ch === undefined;
   setText(r.chg, none ? "–" : pct(ch)); r.chg.className = "chg" + (none ? "" : " " + tone(ch));
-  const mine = inLists(s.sym), sig = mine.map(l => l.color).join();
+  const mine = inLists(s.sym), own = kind === "wl" ? cur().id : "", sig = mine.map(l => l.color).join() + own;
   if (r.sig !== sig + s.sym) {
-    r.sig = sig + s.sym; r.sq.replaceChildren(s.sym, ...mine.map(l => square(l.color)));
-    if (kind === "bo" || kind === "wl" || kind === "cx" || kind === "mk") r.first.firstChild.style.setProperty("--c", mine.length ? mine[0].color : "");
+    r.sig = sig + s.sym; r.sq.replaceChildren(s.sym, ...(kind === "wl" ? mine.filter(l => l.id !== own) : ["bo", "tc", "cx", "mk"].includes(kind) ? mine.slice(1) : mine).map(l => square(l.color)));
+    if (["bo", "tc", "cx", "mk"].includes(kind)) r.first.firstChild.style.setProperty("--c", mine.length ? mine[0].color : "");
   }
   if (r.key !== key) {
     r.key = key; glyph(x, r.g);
     const k = s.raw ? candles(s).slice(-22).map(b => b.c) : s.k || [];
     spark(r.sp, x.live && x.c ? [...k, x.c] : k, 66, 36);
   }
-  const f = [], tags = [];
+  const f = [], tags = [], miss = w => { if (ctx.verdict) f.push(h("span", {}, x.miss[w].length ? "Misses " + x.miss[w].map(c => LIB[c.id].name(c.v)).join(", ") : "Passes all")); };
   if (kind === "bo") {
-    f.push(fact("Vol", (x.v / x.avg).toFixed(1) + "×"), fact("Traded", "₹" + inr(x.c * x.v / 1e7, 0) + " cr"), fact("Off high", ((1 - x.c / x.top) * 100).toFixed(1) + "%"));
-    if (ctx.verdict) f.push(pips(x, "bo"));
+    f.push(volFact(x), turnFact(x)); miss("bo");
   } else if (kind === "mk") f.push(...ctx.facts(x));
   else if (kind === "rs") {
     setText(r.first, s.rs === null ? "–" : String(s.rs));
     const d = i => x.idx && s.r && s.r[i] !== null && x.idx.r[i] !== null ? s.r[i] - x.idx.r[i] : null;
-    f.push(...["1M", "3M", "6M"].map((n, i) => d(i) === null ? fact(n, "–") : fact(n, signed(d(i), 1), tone(d(i)))));
-    if (x.over !== null) f.push(fact("Own sector", signed(x.over, 1), tone(x.over)));
-    if (ctx.verdict) f.push(pips(x, "rs"));
+    f.push(...["1M", "3M", "6M"].map((n, i) => d(i) === null ? fact(n, "–") : fact(n, signed(d(i), 1), tone(d(i))))); miss("rs");
   } else if (kind === "tc") {
-    const t = x.tc, ok = t && t.st !== "wait" && t.st !== "none"; li.dataset.st = t ? t.st : ""; setText(r.first, t ? t.range.toFixed(1) + "%" : "–");
+    const t = x.tc, ok = t && t.st !== "wait" && t.st !== "none"; li.dataset.st = t ? t.st : "";
     if (t) {
-      const lim = conds.tc.find(c => c.id === "rng"), part = lim && lim.on ? lim.v / 100 : 1, full = Math.max(t.usual * Math.max(1, part), t.range) * 1.05 || 1, n = t.near, [word, cls] = STATE[t.st];
-      r.fill.style.width = t.range / full * 100 + "%"; r.cut.style.left = t.usual * part / full * 100 + "%";
-      setText(r.word, word); r.word.className = "stateword " + cls;
-      f.push(r.word);
+      if (ctx.verdict) f.push(h("b", {className: STATE[t.st][1]}, STATE[t.st][0]));
       if (ok) { f.push(fact("Buy above", inr(t.hi))); if (t.sl) f.push(fact("SL", inr(t.sl))); }
-      if (t.sig && t.age === t.age) f.push(fact("Breakout", niceDay(t.sig.day) + ", " + plural(t.age, "day") + " before"));
-      if (t.part === t.part) f.push(fact("Volume", t.part.toFixed(0) + "% of that day"));
-      f.push(fact("Usual range", t.usual === t.usual ? t.usual.toFixed(1) + "%" : "–"));
-      if (n && ok) f.push(fact(n.gap < 0 ? "Low dipped below" : "Low above", n.name + " by " + Math.abs(n.gap).toFixed(1) + "%"));
-      if (!ok) f.push(h("span", {}, "Misses " + t.miss.map(c => TLIB[c.id].name(c.v, c.p)).join(", ")));
+      else if (t.st === "wait" && t.sig && t.age === t.age) f.push(fact("Breakout", niceDay(t.sig.day) + ", " + plural(t.age, "day") + " before"));
       if (t.back) f.push(h("span", {}, "Crossed the high earlier, now back inside"));
     } else f.push(h("span", {}, deep.stamp ? "No candle history for this stock yet" : pastWord()));
   } else if (kind === "ipo") {
     const i = ctx.ipo.get(s.sym), g = move(x.c, i.issue);
     setText(r.first, g === null ? "–" : (g < 0 ? "−" : "+") + Math.abs(g).toFixed(0) + "%"); r.first.className = "key small " + (g === null ? "" : tone(g));
     f.push(fact("Issue", "₹" + inr(i.issue, i.issue % 1 ? 2 : 0)), fact("Listed", niceDay(i.listed, false, true)));
-    if (i.c1) f.push(fact("First day", pct(move(i.c1, i.issue), 1), tone(i.c1 - i.issue)));
-    if (i.top && x.c) f.push(fact("Off high", Math.max(0, (1 - x.c / Math.max(i.top, x.h || 0)) * 100).toFixed(0) + "%"));
   } else if (x.extra) f.push(h("span", {}, x.c === null ? "Log in to see its live price" : s.ind === "NSE" ? "Not in the scanners" : s.ind));
-  else f.push(fact("RS", s.rs === null ? "–" : String(s.rs)), fact("Vol", (x.v / x.avg).toFixed(1) + "×"), fact("Week", since(x, 5) === null ? "–" : pct(since(x, 5), 1), tone(since(x, 5) || 0)), fact("Month", since(x, 21) === null ? "–" : pct(since(x, 21), 1), tone(since(x, 21) || 0)));
+  else f.push(volFact(x), fact("Week", since(x, 5) === null ? "–" : pct(since(x, 5), 1), tone(since(x, 5) || 0)));
   r.facts.replaceChildren(...f);
   if (!x.extra) {
-    const g = signal(x), late = g && sigMax() !== null && g.n > sigMax();
-    if (g && g.n) tags.push(tag(late ? "sec" : "bo", signalText(g, x))); else if (g && (kind === "bo" || kind === "tc")) tags.push(tag("sec", "No signal yet"));
-    if (kind !== "bo" && x.bo) tags.push(tag("bo", "Breakout"));
-    if (kind !== "tc" && x.tc && (x.tc.st === "ready" || x.tc.st === "go")) tags.push(tag("tc", x.tc.st === "go" ? "Tight, above buy price" : "Tight, ready"));
-    if (kind !== "rs" && x.rs) tags.push(tag("rs", "RS " + s.rs));
-    if (x.quad) tags.push(tag("sec", "Sector " + x.quad.id.toLowerCase()));
+    /* two labels at most: the ones that say the most on this screen come first */
+    const g = signal(x), late = g && sigMax() !== null && g.n > sigMax(), say = {
+      sig: g && g.n ? tag(late ? "sec" : "bo", signalText(g)) : g && (kind === "bo" || kind === "tc") ? tag("sec", "No signal yet") : null,
+      bo: kind !== "bo" && x.bo ? tag("bo", "Breakout") : null, tc: kind !== "tc" && x.tc && (x.tc.st === "ready" || x.tc.st === "go") ? tag("tc", x.tc.st === "go" ? "Tight, above buy price" : "Tight, ready") : null, rs: kind !== "rs" && x.rs ? tag("rs", "RS " + s.rs) : null};
+    tags.push(...(kind === "bo" || kind === "tc" ? ["sig", "tc", "bo", "rs"] : ["bo", "tc", "sig", "rs"]).map(k => say[k]).filter(Boolean).slice(0, 2));
   }
   r.tags.replaceChildren(...tags);
   const on = opened.has(kind + s.sym);
   li.classList.toggle("on", on); r.open.setAttribute("aria-expanded", on); r.in.inert = !on;
-  const look = key + sig + deep.stamp + chartDays + [...noBand]; if (on && r.drawn !== look) { r.drawn = look; details(r.in, x); }
+  if (!on) return;
+  const all = factList(x, kind), look = key + sig + deep.stamp + chartDays + [...noBand] + JSON.stringify(all); if (r.drawn !== look) { r.drawn = look; details(r.in, x, kind, all); }
 }
 function sync(ol, items, kind, ctx = {}) {
   const m = ol.rows || (ol.rows = new Map()), used = new Set();
@@ -1032,7 +1025,29 @@ function bars(s) {
   for (let i = 0; i < m.n; i++) { sum += m.v[i]; if (i > 19) sum -= m.v[i - 20]; k.push({d: deep.days[m.day[i]], o: m.o[i], h: m.h[i], l: m.l[i], c: m.c[i], v: m.v[i], avg: i > 18 ? sum / 20 : null, hit: m.hit[i]}); }
   m.bars = {stamp: deep.stamp, k}; return k;
 }
-const links = sym => h("div", {className: "acts"}, btn("btn", "Save to watchlist", () => saveSheet(sym)),
+/* the details that the row leaves out, as plain pairs */
+function factList(x, kind) {
+  const s = x.s, t = x.tc, ok = t && !["wait", "none"].includes(t.st), out = [], add = (a, b) => out.push([a, b]), P = (n, d = 1) => nil(n) ? "–" : pct(n, d);
+  if (x.extra) return out;
+  if (kind === "bo") add("Conditions", x.miss.bo.length ? "Misses " + x.miss.bo.map(c => LIB[c.id].name(c.v)).join(", ") : "Passes all");
+  if (kind === "rs") { add("Conditions", x.miss.rs.length ? "Misses " + x.miss.rs.map(c => LIB[c.id].name(c.v)).join(", ") : "Passes all"); if (x.over !== null) add("Against its own sector", signed(x.over, 1)); }
+  if (kind === "ipo") { const i = ipoOf(x); if (i.c1) add("First day", P(move(i.c1, i.issue))); if (i.top && x.c) add("Below its high", Math.max(0, (1 - x.c / Math.max(i.top, x.h || 0)) * 100).toFixed(0) + "%"); }
+  if (t && t.st !== "none") {
+    if (kind !== "tc") { add("Tight candle", STATE[t.st][0]); if (ok) add("Buy above", inr(t.hi)); if (ok && t.sl) add("SL", inr(t.sl)); }
+    if (t.sig && t.age === t.age) add("Breakout", niceDay(t.sig.day) + ", " + plural(t.age, "day") + " before");
+    if (t.part === t.part) add("Volume", t.part.toFixed(0) + "% of the Breakout day");
+    add("Day range", t.range.toFixed(1) + "%" + (t.usual === t.usual ? ", usual " + t.usual.toFixed(1) + "%" : ""));
+    if (t.near && ok) add("Low " + (t.near.gap < 0 ? "below " : "above ") + t.near.name, Math.abs(t.near.gap).toFixed(1) + "%");
+  }
+  if (kind === "tc" && t && !ok && t.miss.length) add("Still missing", t.miss.map(c => TLIB[c.id].name(c.v, c.p)).join(", "));
+  if (kind !== "ipo" && !nil(below(x))) add("Below 52-week high", Math.max(0, below(x)).toFixed(1) + "%");
+  if (kind !== "bo" && kind !== "tc" && !nil(back21(x))) add("Last 21 trading days", P(back21(x)));
+  if (kind !== "rs" && !nil(s.rs)) add("RS score", String(s.rs));
+  if (s.ind) add("Sector", (SHORT[s.ind] || s.ind) + (x.quad ? ", " + x.quad.id.toLowerCase() : ""));
+  return out;
+}
+const pairs = (all, x, kind) => all.length ? h("dl", {className: "dl"}, ...all.flatMap(([a, b]) => [h("dt", {}, a), h("dd", {}, a === "Conditions" ? pips(x, kind) : "", b)])) : "";
+const links = (sym, wl) => h("div", {className: "acts"}, wl ? btn("btn bad", "Delete from " + cur().name, () => removeFrom(cur(), sym)) : "", btn("btn", wl ? "Save to another watchlist" : "Save to watchlist", () => saveSheet(sym)),
   h("a", {className: "btn", href: "https://www.tradingview.com/chart/?symbol=NSE%3A" + encodeURIComponent(sym.replace(/[&-]/g, "_")), target: "_blank", rel: "noopener noreferrer"}, "Open in TradingView"));
 /* all Breakout days since the EMA cross, oldest first */
 function signalList(x) {
@@ -1043,19 +1058,19 @@ function signalList(x) {
   if (m && m.num) for (let i = m.n - (g.now && !x.live ? 2 : 1); i >= 0 && want > 0; i--) if (m.num[i] === want) { out.push("no. " + want + " on " + niceDay(deep.days[m.day[i]], false, deep.days[m.day[i]].slice(0, 4) !== hist.date.slice(0, 4))); want--; }
   return h("p", {className: "read"}, "Breakout signals since EMA 50 crossed above EMA 200: " + (out.length ? out.reverse().join(", ") : String(g.n)) + (want > 0 ? ". Older ones are not in the loaded candles." : "."));
 }
-function details(box, x) {
+function details(box, x, kind, all) {
   const s = x.s, k = s.raw ? bars(s).slice() : [], t = x.tc;
   if (x.live && k.length) { const d = istDay(x.at); k.push({d, o: x.o, h: x.h, l: x.l, c: x.c, v: k[0].v === undefined ? undefined : x.v, avg: x.avg, hit: (x.bo ? 1 : 0) | (t && t.day === d && t.st === "ready" ? 2 : 0) | (x.rs ? 4 : 0)}); }
-  if (k.length <= 5) { box.replaceChildren(h("p", {className: "read"}, s.name.replace(/\.$/, "")), links(s.sym)); return; }
+  if (k.length <= 5) { box.replaceChildren(h("p", {className: "read"}, s.name.replace(/\.$/, "")), pairs(all, x, kind), links(s.sym, kind === "wl")); return; }
   const lv = [["EMA 20", x.e20], ["EMA 50", x.e50]], ok = t && !["wait", "none"].includes(t.st); if (ok) lv.push(["Buy", t.hi], ["SL", t.sl]);
-  box.replaceChildren(...picture(s, k.slice(-chartDays), lv.filter(z => z[1]), ""), signalList(x), links(s.sym));
+  box.replaceChildren(...picture(s, k.slice(-chartDays), lv.filter(z => z[1]), ""), signalList(x), pairs(all, x, kind), links(s.sym, kind === "wl"));
 }
 /* the chart with its words and buttons */
 function picture(s, k, levels, mark) {
   const read = h("p", {className: "read"}, s.name.replace(/\.$/, "") + ". Touch the chart to read a candle."), has = k.some(b => b.v !== undefined);
   const span = switcher([[62, "3M"], [125, "6M"], [250, "1Y"]], () => chartDays, n => { chartDays = n; keep.set("chartdays", String(n)); draw(); }); span.draw();
   const row = h("div", {className: "bands"}, has ? span.el : "", ...(has && deep.stamp ? BANDS.slice(1).concat([BANDS[0]]).map(([id, name]) => { const n = k.filter(b => b.hit & HIT[id]).length, b = btn("band", name + " " + n, () => { noBand.has(id) ? noBand.delete(id) : noBand.add(id); keep.save("noband", [...noBand]); draw(); }, {"aria-label": name + " passed on " + plural(n, "day") + " here. Tap to show or hide the shade."}); b.style.setProperty("--c", TAGS[id]); press(b, !noBand.has(id)); return b; }) : []));
-  return [chart(k, levels, read, mark), read, row, h("p", {className: "read"}, has && deep.stamp ? "Shaded days passed that scan. The number is how many days. The dotted line is the 20-day average volume." : pastWord())];
+  return [chart(k, levels, read, mark), read, row, ...(has && deep.stamp ? [] : [h("p", {className: "read"}, pastWord())])];
 }
 function chart(k, levels, read, mark) {
   const vol = k.some(b => b.v > 0), W = 360, H = vol ? 252 : 190, R = 82, top = 12, bot = vol ? 174 : H - 20, v1 = 184, v2 = 232, end = vol ? v2 : bot;
@@ -1197,17 +1212,30 @@ function chipText(k, f) {
   if (F.kind === "span") return F.say + " " + (nil(f[0]) ? "up to " + unit(f[1], F.unit) : nil(f[1]) ? unit(f[0], F.unit) + " or more" : unit(f[0], F.unit) + " to " + unit(f[1], F.unit));
   const names = new Map(typeof F.opts === "function" ? F.opts() : F.opts), t = f.map(z => names.get(z) || z); return (k === "ema" ? "Above " : k === "age" ? "Listed: " : k === "side" ? t[0] + " issue price" : "") + (k === "side" ? "" : t.length > 2 ? t.length + " " + F.say.toLowerCase() + "s" : t.join(", ")) + (k === "dir" ? " today" : "");
 }
-function toolbar(id) {
-  const T = TOOLS[id], v = views[id], f = btn("btn flt", "", () => filterSheet(id)), n = h("b"), s = h("select", {"aria-label": "Sort by"}, ...Object.entries(T.sorts).map(([k, z]) => h("option", {value: k}, z[0]))), d = btn("btn dirb", "", () => { v.flip = !v.flip; saveViews(); draw(); }), chips = h("div", {className: "chips", hidden: true});
-  f.append(v_("M3 5h18l-7 8v6l-4-2v-4z"), "Filter", n); s.onchange = () => { v.sort = s.value; v.flip = false; saveViews(); draw(); };
+/* extra(): choices made in More that change the list, so they are always seen above it: [text, what × does] */
+function toolbar(id, extra) {
+  const T = TOOLS[id], v = views[id], f = btn("btn flt", "", () => filterSheet(id)), n = h("b"), s = h("select", {"aria-label": "Sort by"}, ...Object.entries(T.sorts).map(([k, z]) => h("option", {value: k}, z[0]))), d = btn("btn dirb", "", () => { v.flip = !v.flip; saveViews(); draw(); me.draw(); }), chips = h("div", {className: "chips", hidden: true});
+  f.append(v_("M3 5h18l-7 8v6l-4-2v-4z"), "Filter", n); s.onchange = () => { v.sort = s.value; v.flip = false; saveViews(); draw(); me.draw(); };
   const words = h("span"), arrow = v_("M12 5v14M6 13l6 6 6-6"); d.append(arrow, words); let sig = "";
-  return {el: h("div", {className: "tools"}, f, h("label", {className: "sortby"}, h("span", {}, "Sort"), s), d), chips, draw() {
+  const el = h("div", {className: "tools"}, h("label", {className: "sortby"}, h("span", {}, "Sort"), s), d);
+  const sort = btn("btn", "Sort", () => { const from = id === "cx" ? cx.id : ""; if (from) { cx.top = $("sheet").scrollTop; cx.id = ""; } me.draw(); sheet("Sort " + T.title, el, h("div", {className: "acts"}, btn("btn main", "Done", () => from ? indexSheet(from, true) : closeSheet()))); });
+  const me = {el, flt: f, sort, chips, draw() {
     const on = active(id), z = T.sorts[v.sort], w = z[3] || (z[2] ? HI : LO); s.value = v.sort; setText(words, w[v.flip ? 1 : 0]); d.setAttribute("aria-label", "Order: " + words.textContent + ". Tap to reverse."); arrow.style.transform = v.flip ? "rotate(180deg)" : "";
     setText(n, on.length ? String(on.length) : ""); n.hidden = !on.length; press(f, on.length > 0);
-    const k = !!hist + on.map(q => q + JSON.stringify(v.f[q])).join(); if (k === sig) return; sig = k; chips.hidden = !on.length;
-    chips.replaceChildren(...on.map(q => { const t = chipText(q, v.f[q]), b = btn("chip", t, () => { delete v.f[q]; saveViews(); draw(); }, {"aria-label": "Remove filter: " + t}); b.append(h("i", {}, "×")); return b; }), ...(on.length > 1 ? [btn("text", "Clear all", () => { v.f = {}; saveViews(); draw(); })] : []));
-  }};
+    const ex = extra && hist ? extra() : [], k = !!hist + on.map(q => q + JSON.stringify(v.f[q])).join() + ex.map(e => e[0]).join("|"); if (k === sig) return; sig = k; chips.hidden = !on.length && !ex.length;
+    chips.replaceChildren(...ex.map(([t, off]) => { const b = btn("chip", t, off, {"aria-label": "Remove: " + t}); b.append(h("i", {}, "×")); return b; }), ...on.map(q => { const t = chipText(q, v.f[q]), b = btn("chip", t, () => { delete v.f[q]; saveViews(); draw(); }, {"aria-label": "Remove filter: " + t}); b.append(h("i", {}, "×")); return b; }), ...(on.length > 1 ? [btn("text", "Clear filters", () => { v.f = {}; saveViews(); draw(); })] : []));
+  }}; return me;
 }
+/* what More holds for a scanner, as chips */
+const scanExtra = w => () => {
+  const out = [], off = conds[w].filter(c => !c.on);
+  if (uni[w] !== "all") out.push(["Only " + uniName(uni[w]), () => { uni[w] = "all"; keep.save("uni", uni); draw(); }]);
+  if (w === "bo" && boView === "score") out.push(["Near misses", () => { boView = "all"; keep.set("view", boView); draw(); }]);
+  if (w === "rs" && rsView === "rank") out.push(["Full ranking", () => { rsView = "all"; keep.set("rsview", rsView); draw(); }]);
+  if (also[w]) for (const id of also[w]) out.push(["Also in " + ALSO[id][0], () => { also[w].delete(id); draw(); }]);
+  if (off.length) out.push([plural(off.length, "condition") + " off", () => { for (const c of off) c.on = true; saveConds(w); states.clear(); draw(); }]);
+  return out;
+};
 const v_ = d => v("svg", {viewBox: "0 0 24 24", "aria-hidden": "true"}, v("path", {d}));
 function filterSheet(id) {
   if (!hist) return;
@@ -1229,13 +1257,18 @@ function filterSheet(id) {
 }
 
 /* ---------- sheets ---------- */
-function sheet(title, ...kids) { $("sh").textContent = title; $("sb").replaceChildren(...kids); if (!$("sheet").open) $("sheet").showModal(); $("sheet").scrollTop = 0; }
+function sheet(title, ...kids) { $("sheet").style.removeProperty("--tone"); $("sh").textContent = title; $("sb").replaceChildren(...kids); if (!$("sheet").open) $("sheet").showModal(); $("sheet").scrollTop = 0; }
 const closeSheet = () => $("sheet").close();
 function check(text, small, on, change, color) {
   const i = h("input", {type: "checkbox", checked: on, onchange: () => change(i.checked)});
   return h("label", {className: "check"}, i, color ? square(color) : null, h("span", {}, text, small ? h("small", {}, small) : null));
 }
 function setIn(l, sym, yes) { l.syms = l.syms.filter(s => s !== sym); if (yes) l.syms.push(sym); saveLists(); }
+function removeFrom(l, sym) {
+  const at = l.syms.indexOf(sym); if (at < 0) return;
+  opened.delete("wl" + sym); setIn(l, sym, false);
+  toast(sym + " deleted from " + l.name, false, () => { if (lists.includes(l) && !l.syms.includes(sym)) { l.syms.splice(at, 0, sym); saveLists(); } });
+}
 function saveSheet(sym) {
   const s = quote(sym).s, from = cx.id; if (from) { cx.top = $("sheet").scrollTop; cx.id = ""; }
   sheet("Save " + sym, h("p", {}, s.name), h("div", {style: "margin-top:12px"}, ...lists.map(l => check(l.name, plural(l.syms.length, "stock"), l.syms.includes(sym), yes => { setIn(l, sym, yes); toast(sym + (yes ? " added to " : " removed from ") + l.name); }, l.color))),
@@ -1317,10 +1350,10 @@ cx.val = h("div", {className: "tally cxval"}); cx.note = h("p"); cx.trio = h("di
 cx.trioB = [["day", "Day"], ["week", "Week"], ["month", "Month"]].map(([k, n]) => { const v = h("b"), b = btn("", "", () => { period = k; keep.set("period", k); draw(); }); b.append(h("span", {}, n), v); cx.trio.append(b); return {k, b, v}; });
 cx.tabs = switcher([["stocks", "Stocks"], ["lists", "Add to my list"]], () => cx.tab, x => { cx.tab = x; draw(); }); cx.tabs.el.classList.add("cxtabs");
 cx.br = h("div", {className: "breadth"}, h("i", {style: "background:var(--up)"}), h("i", {style: "background:var(--down)"})); cx.k2 = h("div", {className: "key2"});
-cx.find = h("input", {type: "search", placeholder: "Search these stocks", autocomplete: "off", spellcheck: false, "aria-label": "Search these stocks", oninput: () => { cx.q = cx.find.value; draw(); }});
+cx.find = h("input", {type: "search", placeholder: "Search", autocomplete: "off", spellcheck: false, "aria-label": "Search these stocks", oninput: () => { cx.q = cx.find.value; draw(); }});
 cx.tools = toolbar("cx");
 cx.none = h("p", {className: "none"}); cx.list = h("ol", {className: "list"}); cx.more = btn("btn", "Show more", () => { cx.n += SHOW; draw(); }, {style: "margin-top:14px"});
-cx.page.append(cx.br, cx.k2, h("div", {className: "search one"}, cx.find), cx.tools.el, cx.tools.chips, cx.none, cx.list, cx.more);
+cx.page.append(cx.br, cx.k2, cx.row = oneRow(cx.find, cx.tools.flt, cx.tools.sort), cx.tools.chips, cx.none, cx.list, cx.more);
 $("sheet").addEventListener("close", () => { cx.id = ""; });
 const inside = (id, i) => i.part || (i.name === ALLNSE ? [...now.values()] : (hist.cons.get(i.name) || []).map(quote).filter(Boolean));
 /* the average path of a group of stocks over the last 22 sessions, each counted the same, starting at 1,000 */
@@ -1351,7 +1384,7 @@ function drawInside() {
   cx.page.hidden = !cx.has || cx.tab !== "stocks"; cx.lists.hidden = cx.has && cx.tab !== "lists";
   if (cx.page.hidden) return;
   const val = new Map(all.map(x => [x, changeOf(x)])), up = all.filter(x => val.get(x) > 0).length, dn = all.filter(x => val.get(x) < 0).length, q = cx.q.trim();
-  for (const e of [cx.br, cx.k2, cx.tools.el, cx.find.parentNode]) e.hidden = !all.length; if (all.length <= 15) cx.find.parentNode.hidden = true;
+  for (const e of [cx.br, cx.k2, cx.row]) e.hidden = !all.length; cx.find.disabled = false;
   cx.tools.draw(); if (!all.length) cx.tools.chips.hidden = true;
   cx.br.children[0].style.flexGrow = up || .001; cx.br.children[1].style.flexGrow = dn || .001; cx.k2.replaceChildren(h("span", {className: "up"}, up.toLocaleString("en-IN") + " up"), h("span", {className: "down"}, dn.toLocaleString("en-IN") + " down"));
   const by = new Map(all.map(x => [x.s, x])), sorted = arrange("cx", all), out = q ? match(q, [...by.keys()], 40).map(z => by.get(z)) : sorted;
@@ -1362,14 +1395,6 @@ function drawInside() {
 const madeAt = () => hist.made ? new Date(hist.made).toLocaleString("en-IN", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata"}) : "";
 
 /* ---------- past days: how many stocks passed a scan on each day, and which ones ---------- */
-function marketLine() {
-  const sq = square("var(--soft)"), t = h("span"), el = h("p", {className: "mkt", hidden: true}, sq, t);
-  return {el, draw() {
-    const m = hist && hist.market; el.hidden = !m; if (!m) return;
-    const up = m[0] > m[1]; sq.style.setProperty("--c", up ? "var(--up)" : "var(--down)");
-    setText(t, "Nifty 500 closed " + (up ? "above" : "below") + " its EMA 50 (" + inr(m[0], 0) + (up ? " > " : " < ") + inr(m[1], 0) + ") on " + niceDay(m[2]) + ". " + (up ? "New buys allowed." : "No new buys, only hold."));
-  }};
-}
 function pastDays(w) {
   const o = {span: Number(keep.get("pastspan")) || 125, day: "", max: SHOW, sig: "", open: ""}, name = {bo: "Breakout", tc: "Tight candle", rs: "RS"}[w];
   const word = h("p"), chartBox = h("div"), read = h("p", {className: "read"}), date = h("input", {type: "date", "aria-label": "Choose a date"}), head = h("div", {className: "dayhead", role: "status"}), list = h("ol", {className: "list"});
@@ -1380,7 +1405,7 @@ function pastDays(w) {
   const prev = btn("btn", "‹", () => hop(-1), {"aria-label": "Earlier day with stocks"}), next = btn("btn", "›", () => hop(1), {"aria-label": "Later day with stocks"}), line = h("div", {className: "dayline"}, prev, date, next);
   date.onchange = () => { if (date.value) choose(date.value); };
   const body = h("div", {}, span.el, chartBox, read, line, head, list, more, note), el = h("section", {className: "days"}, h("h3", {}, name + " on past days"), word, body); el.style.setProperty("--c", TAGS[w]);
-  o.el = el; o.jump = btn("btn", "Past days", () => el.scrollIntoView({behavior: calm.matches ? "auto" : "smooth"}));
+  o.el = el; o.jump = btn("btn", "Past days", () => { closeSheet(); el.scrollIntoView({behavior: calm.matches ? "auto" : "smooth"}); });
   o.draw = () => {
     span.draw(); const wait = pastWord(); body.hidden = !!wait; if (wait) { setText(word, wait); return; }
     /* more days are needed: get the second file */
@@ -1424,13 +1449,13 @@ function dayChart(count, from, to, D, w, read, choose) {
 function pastRow(w, m, i, o, tap) {
   const s = m.s, c = m.c[i], chg = i ? (c / m.c[i - 1] - 1) * 100 : 0, g = v("svg", {viewBox: "0 0 16 44", class: "candle", "aria-hidden": "true"}), f = []; glyph({o: m.o[i], h: m.h[i], l: m.l[i], c}, g);
   let avg = 0; for (let j = i - 19; j <= i; j++) avg += j < 0 ? NaN : m.v[j] / 20;
+  const more = [["Volume", avg === avg ? (m.v[i] / avg).toFixed(1) + "× its average" : "–"], ["Traded", "₹" + inr(c * m.v[i] / 1e7, 0) + " cr"], ["Below 52-week high", Math.max(0, (1 - c / topOf(m, i)) * 100).toFixed(1) + "%"]];
   if (w === "rs") f.push(fact("RS", String(m.rs[i])));
-  f.push(fact("Vol", avg === avg ? (m.v[i] / avg).toFixed(1) + "×" : "–"), fact("Traded", "₹" + inr(c * m.v[i] / 1e7, 0) + " cr"), fact("Off high", ((1 - c / topOf(m, i)) * 100).toFixed(1) + "%"));
   if (m.num && w !== "rs") { let k = w === "tc" ? i - 1 : i; if (w === "tc") while (k > 0 && !m.num[k]) k--; if (m.num[k]) f.push(fact("Signal", String(m.num[k]))); }
   let buy = c, from = i + 1, lv = [];
   if (w === "tc") {
     const get = id => { const z = conds.tc.find(q => q.id === id && q.on); return z ? z.v : null; }, sl = get("sl"), gap = get("gap"), hi = m.h[i], j = i + 1; lv = [["Buy", hi], ["SL", sl === null ? 0 : hi * (1 - sl / 100)]];
-    f.push(fact("Buy above", inr(hi)));
+    more.push(["Buy above", inr(hi)]);
     const no = j >= m.n ? "Next day hasn't come yet" : gap !== null && m.o[j] > hi * (1 + gap / 100) ? "Next day opened " + ((m.o[j] / hi - 1) * 100).toFixed(1) + "% above, so skip" : m.h[j] <= hi ? "Next day didn't cross the high, so no buy" : "";
     if (no) { f.push(h("span", {className: "stateword soft"}, no)); from = m.n; } else { buy = Math.max(m.o[j], hi); from = j; f.push(h("span", {className: "stateword up"}, "Crossed next day, buy at " + inr(buy))); }
   }
@@ -1439,7 +1464,7 @@ function pastRow(w, m, i, o, tap) {
   const li = h("li", {className: "stock"}, h("div", {className: "line m"}, g, b));
   if (o.open === s.sym) { /* the day sits a little right of the middle, so what happened after it is also seen */
     const k = bars(s), left = Math.max(0, Math.min(k.length - chartDays, i - Math.round(chartDays * .5)));
-    li.append(h("div", {className: "in"}, ...picture(s, k.slice(left, left + chartDays), lv.filter(z => z[1]), deep.days[m.day[i]]), links(s.sym)));
+    li.append(h("div", {className: "in"}, ...picture(s, k.slice(left, left + chartDays), lv.filter(z => z[1]), deep.days[m.day[i]]), pairs(more), links(s.sym)));
   }
   return li;
 }
@@ -1458,22 +1483,24 @@ const moreOf = o => { o.max = SHOW; o.more = btn("btn", "Show more", () => { o.m
 bo.g = gates("bo"); rs.g = gates("rs");
 bo.view = switcher([["all", "Pass all"], ["score", "Near misses"]], () => boView, x => { boView = x; keep.set("view", x); draw(); });
 bo.also = alsoRow("bo", ["rs", "tc", "mine"]); bo.list = h("ol", {className: "list"}); bo.none = h("p", {className: "none"});
-bo.uni = uniSelect("bo", null, bo.view.el); bo.tools = toolbar("bo");
-bo.days = pastDays("bo"); bo.mk = marketLine();
-scan.bo.append(...bo.el, bo.mk.el, bo.uni.row, bo.g.el, searchBox("bo", "Search a stock", btn("btn", "Edit", () => condSheet("bo"), {"aria-label": "Edit Breakout conditions"}), bo.days.jump), h("div", {className: "bar"}, bo.also.el), bo.tools.el, bo.tools.chips, bo.none, bo.list, moreOf(bo), bo.days.el);
+bo.uni = uniSelect("bo", null, bo.view.el); bo.tools = toolbar("bo", scanExtra("bo")); bo.days = pastDays("bo"); bo.note = h("p");
+/* everything that isn't needed every day sits behind More */
+const H3 = t => h("h3", {}, t);
+bo.all = btn("btn", "More", () => moreSheet("More for Breakout", TAGS.bo, H3("Stocks and order"), bo.uni.row, bo.tools.el, H3("Overlap: also in"), bo.also.el, H3("Conditions, and how many stocks pass"), bo.g.el, h("div", {className: "acts"}, editB("bo", "Breakout"), bo.days.jump), bo.note));
+scan.bo.append(...bo.el, oneRow(searchBox("bo", "Search a stock"), bo.tools.flt, bo.all), bo.tools.chips, bo.none, bo.list, moreOf(bo), bo.days.el);
 function results(o, w, kind, out, view) {
-  const before = out, base = pool_(uni[w]).length; out = arrange(w, out);
+  const before = out; out = arrange(w, out);
   const q = find[w].trim();
   if (q) out = match(q, hist.rows, 20).map(s => now.get(s.sym)).filter(Boolean);
-  tally(o.n, out.length, q ? "found" : "of " + base);
+  tally(o.n, out.length, q ? "found" : out.length === 1 ? "stock" : "stocks");
   const on = conds[w].filter(c => c.on).length;
   setText(o.none, out.length ? "" : q ? "“" + q + "” isn't here. It's not an NSE share, or it had no trade on the last day. You can still search for it in Watchlist." : before.length ? hidden(w) : !on ? "Select at least one condition." : also[w].size ? "No stock is in all of these at once. Remove an overlap to see more."
-    : "No stock in " + uniName(uni[w]) + " passes all " + on + " conditions right now. " + (w === "bo" ? "Near misses shows the closest ones, and Past days shows earlier dates." : "Full ranking shows every stock."));
+    : "No stock in " + uniName(uni[w]) + " passes all " + on + " conditions right now. " + (w === "bo" ? "Past days below shows earlier dates. Near misses, inside More, shows the closest ones." : "Full ranking, inside More, shows every stock."));
   o.none.hidden = !o.none.textContent; o.list.hidden = !out.length;
   o.more.hidden = out.length <= o.max; sync(o.list, out.slice(0, o.max), kind, {verdict: !!q || view});
 }
 function drawBO() {
-  setText(bo.p, basis()); warnLine(bo, !hist || hist.v11); bo.mk.draw(); bo.days.draw(); bo.view.draw(); bo.also.draw(); bo.tools.draw();
+  marketState(bo); setText(bo.note, marketWhy() + basis()); warnLine(bo, !hist || hist.v11); bo.days.draw(); bo.view.draw(); bo.also.draw(); bo.tools.draw();
   if (!hist) { bo.g.draw(null); return; }
   bo.uni.draw(); const base = pool_(uni.bo); bo.g.draw(base);
   const out = base.filter(x => conds.bo.some(c => c.on) && (boView === "all" ? x.bo : x.miss.bo.length <= 2 && x.miss.bo.length < conds.bo.filter(c => c.on).length) && overlaps(x, "bo"));
@@ -1481,16 +1508,17 @@ function drawBO() {
 }
 rs.view = switcher([["all", "Pass all"], ["rank", "Full ranking"]], () => rsView, x => { rsView = x; keep.set("rsview", x); draw(); });
 rs.also = alsoRow("rs", ["bo", "tc", "mine"]); rs.list = h("ol", {className: "list"}); rs.none = h("p", {className: "none"});
-rs.name = h("span"); rs.toggle = btn("", "Change index", () => { rs.table.hidden = !rs.table.hidden; setText(rs.toggle, rs.table.hidden ? "Change index" : "Hide"); });
-rs.table = h("div", {className: "indexes", hidden: true}); rs.uni = uniSelect("rs", null, rs.view.el); rs.tools = toolbar("rs");
-scan.rs.append(...rs.el, rs.uni.row, h("div", {className: "picked"}, rs.name, rs.toggle), rs.table, rs.g.el, searchBox("rs", "Search a stock", btn("btn", "Edit", () => condSheet("rs"), {"aria-label": "Edit RS conditions"}), (rs.days = pastDays("rs")).jump), h("div", {className: "bar"}, rs.also.el), rs.tools.el, rs.tools.chips, rs.none, rs.list, moreOf(rs),
-  h("p", {className: "end"}, "Score ranks every NSE stock from 1 to 99 on its 1, 3 and 6 month price change. The 1M, 3M and 6M figures show how many percentage points it is ahead of or behind the index."), rs.days.el);
+rs.days = pastDays("rs");
+rs.table = h("div", {className: "indexes"}); rs.uni = uniSelect("rs", null, rs.view.el); rs.tools = toolbar("rs", scanExtra("rs")); rs.note = h("p");
+rs.all = btn("btn", "More", () => moreSheet("More for RS", TAGS.rs, H3("Stocks and order"), rs.uni.row, rs.tools.el, H3("Overlap: also in"), rs.also.el, H3("Compare with"), rs.table, H3("Conditions, and how many stocks pass"), rs.g.el, h("div", {className: "acts"}, editB("rs", "RS"), rs.days.jump), rs.note));
+scan.rs.append(...rs.el, oneRow(searchBox("rs", "Search a stock"), rs.tools.flt, rs.all), rs.tools.chips, rs.none, rs.list, moreOf(rs),
+  h("p", {className: "end"}, "The number on the left is the RS score, from 1 to 99. 1M, 3M and 6M show how many percentage points the stock is ahead of or behind the index."), rs.days.el);
 function drawRS() {
-  setText(rs.p, hist ? "Ranked on closing prices of " + niceDay(hist.date, true) + "." : problem); warnLine(rs, hist && hist.full); rs.days.draw(); rs.view.draw(); rs.also.draw(); rs.tools.draw();
+  setText(rs.p, hist ? "" : problem); setText(rs.note, hist ? "Ranked on closing prices of " + niceDay(hist.date, true) + "." : ""); warnLine(rs, hist && hist.full); rs.days.draw(); rs.view.draw(); rs.also.draw(); rs.tools.draw();
   if (!hist || !hist.full) { rs.g.draw(null); return; }
   rs.uni.draw(); const base = pool_(uni.rs); rs.g.draw(base);
   const idx = hist.indices.find(i => i.name === bench) || hist.indices[0];
-  setText(rs.name, idx ? "Compared with " + idx.name : "Index data isn't available today");
+  setText(rs.p, idx ? "Compared with " + idx.name : "Index data isn't available today");
   if (rs.made !== hist.date + (idx && idx.name)) {
     rs.made = hist.date + (idx && idx.name);
     rs.table.replaceChildren(h("div", {className: "idxhead"}, h("span", {}, "Index"), h("span", {}, "1M"), h("span", {}, "3M"), h("span", {}, "6M")),
@@ -1499,23 +1527,24 @@ function drawRS() {
   const out = base.filter(x => x.s.rs !== null && overlaps(x, "rs") && (rsView === "rank" || x.rs));
   results(rs, "rs", "rs", out, false);
 }
-tc.none = h("div", {className: "none"}); tc.uni = uniSelect("tc", null); tc.tools = toolbar("tc"); tc.hit = h("ol", {className: "list"}); tc.days = pastDays("tc"); tc.mk = marketLine();
-tc.groups = [["go", "Above the buy price", "The price crossed the tight candle's high today"], ["ready", "Ready for the next day", "Tight candle found. Buy only above its high"], ["skip", "Opened too high", "Your rule says skip these today"], ["fail", "Below the low", "The price is below the tight candle's low"], ["wait", "Waiting for a tight candle", "Breakout came and its low holds"], ["none", "No setup now", ""]].map(([st, name, text]) => {
-  const n = h("span"), list = h("ol", {className: "list", style: "margin-top:0"}), o = {}, g = h("div", {hidden: true}, h("h3", {className: "group"}, name, " ", n, h("small", {}, text)), list, moreOf(o)); return Object.assign(o, {st, el: g, n, list});
+tc.none = h("div", {className: "none"}); tc.uni = uniSelect("tc", null); tc.tools = toolbar("tc", scanExtra("tc")); tc.note = h("p"); tc.hit = h("ol", {className: "list"}); tc.days = pastDays("tc");
+tc.groups = [["go", "Above the buy price"], ["ready", "Ready for the next day"], ["skip", "Opened too high"], ["fail", "Below the low"], ["wait", "Waiting for a tight candle"], ["none", "No setup now"]].map(([st, name]) => {
+  const n = h("span", {className: "soft"}), list = h("ol", {className: "list", style: "margin-top:0"}), o = {}, g = h("div", {hidden: true}, h("h3", {className: "group"}, name, " ", n), list, moreOf(o)); return Object.assign(o, {st, el: g, n, list});
 });
-tc.rule = h("p", {className: "end"});
-scan.tc.append(...tc.el, tc.mk.el, tc.uni.row, searchBox("tc", "Search a stock", btn("btn", "Edit", () => condSheet("tc"), {"aria-label": "Edit Tight candle conditions"}), tc.days.jump), tc.tools.el, tc.tools.chips, tc.none, tc.hit, ...tc.groups.map(g => g.el), tc.rule, tc.days.el);
+tc.rule = h("p");
+tc.all = btn("btn", "More", () => moreSheet("More for Tight candle", TAGS.tc, H3("Stocks and order"), tc.uni.row, tc.tools.el, H3("Conditions"), tc.rule, h("div", {className: "acts"}, editB("tc", "Tight candle"), tc.days.jump), tc.note));
+scan.tc.append(...tc.el, oneRow(searchBox("tc", "Search a stock"), tc.tools.flt, tc.all), tc.tools.chips, tc.none, tc.hit, ...tc.groups.map(g => g.el), tc.days.el);
 function drawTC() {
-  setText(tc.p, !hist ? problem : liveCount ? "The last finished candle against live prices." : "The candle of " + niceDay(hist.date, true) + "."); warnLine(tc, !hist || hist.v11);
-  tc.tools.draw(); tc.mk.draw(); tc.days.draw(); if (hist) tc.uni.draw();
-  setText(tc.rule, "A tight candle needs: " + conds.tc.filter(c => c.on && !TLIB[c.id].aim).map(c => TLIB[c.id].name(c.v, c.p)).join(", ") + ". The blue line shows the candle's size, and the mark is the most it can be. Change any of it with Edit.");
+  marketState(tc); setText(tc.note, !hist ? "" : marketWhy() + (liveCount ? "The last finished candle is checked against live prices." : "The candle of " + niceDay(hist.date, true) + ".")); warnLine(tc, !hist || hist.v11);
+  tc.tools.draw(); tc.days.draw(); if (hist) tc.uni.draw();
+  setText(tc.rule, "A tight candle needs: " + conds.tc.filter(c => c.on && !TLIB[c.id].aim).map(c => TLIB[c.id].name(c.v, c.p)).join(", ") + ".");
   if (!hist) return;
   const q = find.tc.trim(), own = isMine(uni.tc), base = own ? uniSyms(uni.tc).map(quote).filter(Boolean) : pool_(uni.tc), pool = arrange("tc", base), good = x => x.tc && (x.tc.st === "ready" || x.tc.st === "go");
   const hit = q ? match(q, hist.rows, 20).map(s => now.get(s.sym)).filter(Boolean) : [], some = pool.some(x => x.tc && x.tc.st !== "none");
-  if (q) tally(tc.n, hit.length, "found"); else tally(tc.n, pool.filter(good).length, "of " + base.length);
-  tc.hit.hidden = !hit.length; sync(tc.hit, hit, "tc");
+  if (q) tally(tc.n, hit.length, "found"); else { const n = pool.filter(good).length; tally(tc.n, n, n === 1 ? "stock" : "stocks"); }
+  tc.hit.hidden = !hit.length; sync(tc.hit, hit, "tc", {verdict: true});
   tc.none.hidden = q ? hit.length > 0 : deep.stamp && (some || own && pool.length > 0);
-  setText(tc.none, q ? "“" + q + "” isn't here. It's not an NSE share, or it had no trade on the last day." : !deep.stamp ? pastWord() : pool.length ? "No stock in " + uniName(uni.tc) + " has a Breakout with a tight candle now. Past days shows earlier dates." : base.length ? hidden("tc") : "There's nothing in this watchlist yet. Add stocks in the Watchlist tab, or choose other stocks above.");
+  setText(tc.none, q ? "“" + q + "” isn't here. It's not an NSE share, or it had no trade on the last day." : !deep.stamp ? pastWord() : pool.length ? "No stock in " + uniName(uni.tc) + " has a Breakout with a tight candle now. Past days below shows earlier dates." : base.length ? hidden("tc") : "There's nothing in this watchlist yet. Add stocks in the Watchlist tab, or choose other stocks in More.");
   for (const g of tc.groups) {
     const part = q || !deep.stamp ? [] : pool.filter(x => (x.tc ? x.tc.st : "none") === g.st);
     g.el.hidden = !part.length || !own && g.st === "none"; setText(g.n, String(part.length)); g.more.hidden = part.length <= g.max; sync(g.list, g.el.hidden ? [] : part.slice(0, g.max), "tc");
@@ -1531,18 +1560,19 @@ function drawScan() {
 /* ---------- watchlists ---------- */
 const wl = lead(); wl.subs = makeSubs(() => sub.watch, id => setSub("watch", id)); wl.plus = btn("plus", "New watchlist", () => listSheet(null));
 const cur = () => lists.find(l => l.id === sub.watch) || lists[0];
-wl.add = adder("Add any NSE stock", () => hist ? [...hist.rows, ...hist.extra.values()] : [], s => cur().syms.includes(s.sym), s => { if (!cur().syms.includes(s.sym)) { setIn(cur(), s.sym, true); toast(s.sym + " added to " + cur().name); } });
+wl.add = adder("Add a stock", () => hist ? [...hist.rows, ...hist.extra.values()] : [], s => cur().syms.includes(s.sym), s => { if (!cur().syms.includes(s.sym)) { setIn(cur(), s.sym, true); toast(s.sym + " added to " + cur().name); } });
 wl.tools = toolbar("wl");
 wl.list = h("ol", {className: "list"}); wl.none = h("p", {className: "none"});
-$("s-watch").classList.add("w3"); $("s-watch").append(wl.subs.el, ...wl.el, h("div", {className: "search"}, wl.add.input, btn("btn", "Paste", () => pasteSheet(cur())), btn("btn", "Edit", () => listSheet(cur()), {"aria-label": "Edit this watchlist"}), wl.add.found), wl.tools.el, wl.tools.chips, wl.none, wl.list);
+wl.all = btn("btn", "More", () => moreSheet("More for " + cur().name, cur().color, H3("Order"), wl.tools.el, H3("This watchlist"), h("div", {className: "acts"}, btn("btn", "Paste many stocks", () => pasteSheet(cur())), btn("btn", "Edit name and colour", () => listSheet(cur()))), h("p", {}, "To delete a stock, tap the bin beside it. Undo shows for 8 seconds.")));
+$("s-watch").append(wl.subs.el, ...wl.el, oneRow(wl.add.input, wl.tools.flt, wl.all, wl.add.found), wl.tools.chips, wl.none, wl.list);
 function drawWatch() {
   wl.subs.draw(lists, wl.plus); const l = cur(); sub.watch = l.id; wl.tools.draw(); warnLine(wl, true);
   if (!hist) { setText(wl.p, problem); return; }
   const all = l.syms.map(quote).filter(Boolean), chg = all.map(x => x.chg).filter(n => n !== null && n !== undefined);
-  setText(wl.p, !all.length ? "Nothing saved here yet." : chg.length ? "Average " + (all.some(x => x.live) ? "today " : "on " + niceDay(hist.date) + " ") + pct(mean(chg)) + ". " + chg.filter(n => n > 0).length + " up, " + chg.filter(n => n < 0).length + " down." : "Log in to see prices.");
+  setText(wl.p, !all.length ? "Nothing saved here yet." : chg.length ? "Average " + pct(mean(chg)) + ", " + chg.filter(n => n > 0).length + " up, " + chg.filter(n => n < 0).length + " down." : "Log in to see prices.");
   tally(wl.n, l.syms.length, l.syms.length === 1 ? "stock" : "stocks");
   const out = arrange("wl", all);
-  setText(wl.none, out.length ? "" : all.length ? hidden("wl") : "Search for a stock above, paste a list, or tap the bookmark beside any stock in Breakout."); wl.none.hidden = !!out.length; wl.list.hidden = !out.length;
+  setText(wl.none, out.length ? "" : all.length ? hidden("wl") : "Type a stock name above to add it, paste a list from More, or tap the bookmark beside any stock in the scanners."); wl.none.hidden = !!out.length; wl.list.hidden = !out.length;
   if (all.length && active("wl").length) tally(wl.n, out.length, "of " + plural(all.length, "stock"));
   sync(wl.list, out, "wl");
 }
@@ -1576,7 +1606,7 @@ function liveGlobal(on) {
   const wait = h("span", {}, "Loading live prices"); f.onload = () => wait.remove(); gl.box.append(wait, f);
 }
 ix.close = h("h3", {className: "part"}, "Closing values");
-$("s-index").append(ix.subs.el, ...ix.el, gl, ix.close, h("div", {className: "bar"}, ix.per.el, ix.edit), ix.tools.el, ix.tools.chips, ix.none, ix.body, h("p", {className: "end"}, "Tap a tile for its chart and its stocks."));
+$("s-index").append(ix.subs.el, ...ix.el, gl, ix.close, oneRow(ix.per.el, ix.tools.flt, ix.tools.sort), ix.edit, ix.tools.chips, ix.none, ix.body, h("p", {className: "end"}, "Tap a tile for its chart and its stocks."));
 function tile(m, id) {
   let t = m.get(id);
   if (!t) { t = btn("tile", "", () => indexSheet(id)); t.nm = h("span", {className: "nm"}); t.b = h("b"); t.mv = h("span", {className: "mv"}); t.sp = sparkBox(150, 26); t.sm = h("small"); t.append(t.nm, t.b, t.mv, t.sp, t.sm); m.set(id, t); }
@@ -1596,7 +1626,7 @@ function drawIndex() {
   else { const ids = [...hist.idx.values()].filter(i => i.group === sub.index).map(i => i.id); groups = [["", sub.index === "sector" ? ["n:Nifty Bank", "n:Nifty Financial Services", ...ids] : ids]]; }
   groups = groups.map(([g, ids]) => [g, ids.filter(item)]).filter(g => g[1].length);
   const ids = groups.flatMap(g => g[1]), all = ids.map(item);
-  setText(ix.p, sub.index === "world" ? "Live prices first. The closing values below were updated " + madeAt() + "." : !ids.length ? "" : all.some(i => i.live) ? all.filter(i => i.live).length + " of " + all.length + " are live. The rest show their last close." : "Closing values of " + niceDay(hist.date, true) + ".");
+  setText(ix.p, sub.index === "world" ? "Closing values updated " + madeAt() : !ids.length ? "" : all.some(i => i.live) ? all.filter(i => i.live).length + " of " + all.length + " are live" : "Closing values of " + niceDay(hist.date, true));
   tally(ix.n, all.filter(i => i[period] > 0).length, "of " + all.length + " up");
   setText(ix.none, own && !ids.length ? "This list is empty. Tap Add or remove indices to choose from " + (hist.idx.size + hist.world.size) + " Indian and global indices." : ""); ix.none.hidden = !ix.none.textContent;
   ix.tools.draw(); const shown = arrange("ix", all), pass = new Set(shown.map(i => i.id)), usual = views.ix.sort === "own" && !views.ix.flip; tally(ix.n, shown.filter(i => i[period] > 0).length, "of " + shown.length + " up");
@@ -1609,10 +1639,10 @@ function drawIndex() {
 
 /* ---------- sectors: today and rotation ---------- */
 const st = lead(); st.subs = makeSubs(() => sub.sector, id => setSub("sector", id)); st.today = h("div"); st.turn = h("div");
-st.per = periods(() => flip(st.bars, draw)); st.uni = uniSelect("st", ["My choice", [["mine", "My sector list"]]], st.per.el); st.tools = toolbar("st"); st.tools2 = toolbar("turn"); st.pick = btn("text", "Add or remove sectors", () => secSheet());
-$("s-sector").append(st.subs.el, ...st.el, st.uni.row, st.today, st.turn);
+st.per = periods(() => flip(st.bars, draw)); st.uni = uniSelect("st", ["My choice", [["mine", "My sector list"]]]); st.tools = toolbar("st"); st.tools2 = toolbar("turn"); st.pick = btn("text", "Add or remove sectors", () => secSheet());
+$("s-sector").append(st.subs.el, ...st.el, oneRow(st.uni.row, st.tools.flt, st.tools.sort, st.tools2.flt, st.tools2.sort), st.under = h("div", {className: "under"}, st.per.el), st.tools.chips, st.tools2.chips, st.today, st.turn);
 st.bars = h("div", {className: "bars"}); st.br = h("div", {className: "breadth"}); st.k2 = h("div", {className: "key2"}); st.none = h("p", {className: "none"});
-st.today.append(st.br, st.k2, st.tools.el, st.tools.chips, st.pick, st.none, st.bars, h("p", {className: "end"}, "Week is the last 5 trading days and month is the last 21. Except for NSE's own sector indices, each bar is the simple average of its stocks. Tap a bar for its strongest and weakest stocks."));
+st.today.append(st.br, st.k2, st.pick, st.none, st.bars, h("p", {className: "end"}, "Week is the last 5 trading days and month is the last 21. Except for NSE's own sector indices, each bar is the simple average of its stocks. Tap a bar for its strongest and weakest stocks."));
 const saveSecs = () => { keep.save("secs", secs); draw(); };
 const groupsAll = () => [...new Set(hist.rows.filter(s => s.main).map(s => s.ind))].sort();
 function secSheet() {
@@ -1651,7 +1681,7 @@ function drawToday() {
   if (st.up !== key) { st.up = key; if (!st.br.children.length) st.br.append(bar(1, "var(--up)"), bar(1, "var(--down)")); st.br.children[0].style.flexGrow = up || .001; st.br.children[1].style.flexGrow = down || .001; st.k2.replaceChildren(h("span", {className: "up"}, up.toLocaleString("en-IN") + " of " + base.length.toLocaleString("en-IN") + (mine ? " NSE stocks up" : " stocks up")), h("span", {className: "down"}, down.toLocaleString("en-IN") + " down")); }
   if (!hist.v8 && secs.every(id => id[0] === "n")) secs = hist.sectors.map(x => "g:" + x.name);
   const all = (mine ? secs : [...bySector(u).keys()].map(n => "g:" + n + "|" + u)).map(item).filter(Boolean), shown = arrange("st", all), someLive = all.some(i => i.live), stale = i => period === "day" && someLive && !i.live, live = shown.filter(i => i[period] !== null && !stale(i)), rest = shown.filter(i => !live.includes(i)), max = Math.max(0.5, ...live.map(i => Math.abs(i[period])));
-  setText(st.p, !mine ? (someLive ? "Live. " : "Closing prices of " + niceDay(hist.date, true) + ". ") + "Average of each sector's stocks in " + uniName(u) + "." : someLive ? "Live. " + (rest.length ? plural(rest.length, "index has", "indices have") + " no live value and show the last close at the end." : "") : "Closing values of " + niceDay(hist.date, true) + ".");
+  setText(st.p, !mine ? (someLive ? "Live. " : "Closing prices of " + niceDay(hist.date, true) + ". ") + "Average of each sector." : someLive ? "Live. " + (rest.length ? plural(rest.length, "index has", "indices have") + " no live value and show the last close at the end." : "") : "Closing values of " + niceDay(hist.date, true) + ".");
   tally(st.n, live.filter(i => i[period] > 0).length, "of " + live.length + " up"); setText(st.none, shown.length ? "" : all.length ? hidden("st") : mine ? "No sectors chosen. Tap Add or remove sectors." : "No stocks here yet."); st.none.hidden = !!shown.length;
   [...live, ...rest].forEach((i, at) => {
     const e = secBar(i.id), n = i[period], w = n === null ? 0 : Math.min(50, Math.abs(n) / max * 50), off = rest.includes(i), sig = i.name + i.sub + i.color + off;
@@ -1663,7 +1693,7 @@ function drawToday() {
   while (st.bars.children.length > shown.length) st.bars.lastChild.remove();
 }
 const sec = {map: v("svg", {viewBox: "0 0 360 320", class: "chart map", role: "img", "aria-label": "Sector map. Right is stronger than the market, up is gaining strength."}), note: h("div", {className: "mapnote"}), rows: h("div"), pick: "", list: [], of: "main"};
-st.turn.append(st.tools2.el, st.tools2.chips, h("div", {className: "split"}, h("div", {}, sec.map, sec.note), sec.rows));
+st.turn.append(h("div", {className: "split"}, h("div", {}, sec.map, sec.note), sec.rows));
 const SHORT = {"Financial Services": "Financial", "Automobile and Auto Components": "Auto", "Fast Moving Consumer Goods": "FMCG", "Information Technology": "IT", "Consumer Services": "Cons. services", "Consumer Durables": "Durables", "Metals & Mining": "Metals",
   "Oil Gas & Consumable Fuels": "Oil & gas", "Telecommunication": "Telecom", "Construction Materials": "Cement", "Media Entertainment & Publication": "Media"};
 const quadColor = q => q.gain ? "var(--up)" : "var(--down)";
@@ -1700,7 +1730,7 @@ function drawTurn() {
   const u = uni.st, main = u === "mine" || u === "n:Nifty Total Market", ok = !main && hist.rot.has(u), list = ok ? hist.rot.get(u) : hist.sectors, of = ok ? u : "main";
   if (sec.list !== list) { sec.list = list; sec.of = of; sec.pick = ""; drawMap(); }
   const all = list.map(x => { const a = bySector(of).get(x.name) || []; return {...x, q: quadOf(x.pts[0]), day: a.length ? mean(a.map(z => z.chg)) : null, bo: a.filter(z => z.bo).length, rs: a.filter(z => z.rs).length}; }), shown = arrange("turn", all); st.tools2.draw();
-  setText(st.p, !main && !ok ? (hist.rot.size ? "Rotation isn't available for " + uniName(u) + ". This shows Nifty Total Market." : "Rotation for " + uniName(u) + " comes with the next data update. This shows Nifty Total Market.") : "Each sector against the average of all " + uniName(of) + " stocks, on closing prices of " + niceDay(hist.date, true) + ".");
+  setText(st.p, !main && !ok ? (hist.rot.size ? "Rotation isn't available for " + uniName(u) + ". This shows Nifty Total Market." : "Rotation for " + uniName(u) + " comes with the next data update. This shows Nifty Total Market.") : "Against " + uniName(of) + ", closing prices of " + niceDay(hist.date, true));
   tally(st.n, all.filter(x => x.q.gain).length, "of " + all.length + " gaining");
   const kids = [];
   for (const q of QUADS) {
@@ -1708,7 +1738,7 @@ function drawTurn() {
     kids.push(h("h3", {className: "group"}, q.id, h("small", {}, q.text)));
     for (const x of mine) {
       const b = btn("secrow", "", () => seeSector(x.name)), m = h("span", {className: "mark" + (q.strong ? " fill" : "")}); m.style.setProperty("--c", quadColor(q));
-      b.append(m, h("b", {}, x.name), h("span", {className: "chg" + (x.day === null ? "" : " " + tone(x.day))}, x.day === null ? "–" : pct(x.day)), h("small", {}, "Strength " + signed(x.pts[0][0], 1) + ", momentum " + signed(x.pts[0][1], 1) + ". " + plural(x.n, "stock") + ", " + x.bo + " in BO, " + x.rs + " in RS")); kids.push(b);
+      b.append(m, h("b", {}, x.name), h("span", {className: "chg" + (x.day === null ? "" : " " + tone(x.day))}, x.day === null ? "–" : pct(x.day)), h("small", {}, "Strength " + signed(x.pts[0][0], 1) + ", momentum " + signed(x.pts[0][1], 1))); kids.push(b);
     }
   }
   sec.rows.replaceChildren(...(kids.length ? kids : [h("p", {className: "none"}, all.length ? hidden("turn") : "Not enough stocks to compare sectors here.")]));
@@ -1717,7 +1747,7 @@ function drawSector() {
   st.subs.draw([{id: "today", name: "Today"}, {id: "turn", name: "Rotation"}]); if (sub.sector !== "turn") sub.sector = "today";
   st.today.hidden = sub.sector !== "today"; st.turn.hidden = sub.sector !== "turn"; warnLine(st, hist && hist.sectors.length);
   if (!hist) { setText(st.p, problem); return; }
-  st.uni.draw(); st.per.el.hidden = sub.sector !== "today"; sub.sector === "today" ? drawToday() : drawTurn();
+  st.uni.draw(); const now_ = sub.sector === "today"; st.per.el.hidden = !now_; for (const [t, on] of [[st.tools, now_], [st.tools2, !now_]]) { t.flt.hidden = t.sort.hidden = !on; } now_ ? drawToday() : drawTurn(); (now_ ? st.tools2 : st.tools).chips.hidden = true; if (active(now_ ? "st" : "turn").length) (now_ ? st.tools : st.tools2).chips.hidden = false;
 }
 
 /* ---------- IPO ---------- */
@@ -1725,7 +1755,7 @@ const ipo = lead(); ipo.subs = makeSubs(() => sub.ipo, id => { setSub("ipo", id)
 ipo.tools = toolbar("ipo");
 ipo.br = h("div", {className: "breadth"}, h("i", {style: "background:var(--up)"}), h("i", {style: "background:var(--down)"})); ipo.k2 = h("div", {className: "key2"}); ipo.none = h("p", {className: "none"}); ipo.list = h("ol", {className: "list"});
 ipo.moreN = SHOW; ipo.more = btn("btn", "Show more", () => { ipo.moreN += SHOW; draw(); }, {style: "margin-top:14px"});
-$("s-ipo").append(ipo.subs.el, ...ipo.el, ipo.br, ipo.k2, searchBox("ipo", "Search IPOs"), ipo.tools.el, ipo.tools.chips, ipo.none, ipo.list, ipo.more, h("p", {className: "end"}, "The figure on the left is the total gain or loss from the issue price, adjusted for splits. Bonus issues and dividends are not included. Companies listed in the last year on NSE."));
+$("s-ipo").append(ipo.subs.el, ...ipo.el, ipo.br, ipo.k2, oneRow(searchBox("ipo", "Search IPOs"), ipo.tools.flt, ipo.tools.sort), ipo.tools.chips, ipo.none, ipo.list, ipo.more, h("p", {className: "end"}, "The figure on the left is the total gain or loss from the issue price, adjusted for splits. Bonus issues and dividends are not included. Companies listed in the last year on NSE."));
 function drawIpo() {
   ipo.subs.draw([{id: "main", name: "Mainboard IPOs"}, {id: "sme", name: "SME IPOs"}]); if (sub.ipo !== "sme") sub.ipo = "main"; ipo.tools.draw(); warnLine(ipo, hist && hist.v8);
   if (!hist || !hist.v8) { setText(ipo.p, hist ? "" : problem); return; }
@@ -1740,7 +1770,7 @@ function drawIpo() {
 
 /* ---------- MCX ---------- */
 const mx = lead(); mx.tools = toolbar("mcx"); mx.subs = makeSubs(() => "mcx", () => {}); mx.list = h("ol", {className: "list"}); mx.none = h("p", {className: "none"}); mx.rows = new Map();
-$("s-mcx").append(mx.subs.el, ...mx.el, h("div", {className: "acts"}, btn("btn", "Add or remove scrips", () => mcxSheet())), mx.tools.el, mx.tools.chips, mx.none, mx.list, h("p", {className: "end"}, "Prices are the nearest futures contract, and it moves to the next one by itself after expiry. Tap a scrip to choose a later expiry."));
+$("s-mcx").append(mx.subs.el, ...mx.el, oneRow(btn("btn", "Add or remove", () => mcxSheet(), {"aria-label": "Add or remove scrips"}), mx.tools.flt, mx.tools.sort), mx.tools.chips, mx.none, mx.list, h("p", {className: "end"}, "Prices are the nearest futures contract, and it moves to the next one by itself after expiry. Tap a scrip to choose a later expiry."));
 const saveMcx = () => { keep.save("mcx", mcx); feed(); draw(); };
 function mcxSheet() {
   if (!hist || !hist.mcx.size) return;
@@ -1751,7 +1781,7 @@ function drawMcx() {
   if (!hist || !hist.v8) { setText(mx.p, hist ? "" : problem); return; }
   const chosen = mcx.map(contract).filter(Boolean), all = arrange("mcx", chosen), some = chosen.filter(x => x.c !== null);
   mx.tools.draw(); setText(mx.p, !chosen.length ? "" : some.length ? "Live from Angel One. " + some.filter(x => x.chg > 0).length + " up, " + some.filter(x => x.chg < 0).length + " down." : "MCX prices come only from Angel One. Log in to see them."); tally(mx.n, all.length, all.length === 1 ? "scrip" : "scrips");
-  setText(mx.none, all.length ? "" : chosen.length ? hidden("mcx") : "No scrips yet. Tap Add or remove scrips to choose."); mx.none.hidden = !!all.length; mx.list.hidden = !all.length;
+  setText(mx.none, all.length ? "" : chosen.length ? hidden("mcx") : "No scrips yet. Tap Add or remove to choose."); mx.none.hidden = !!all.length; mx.list.hidden = !all.length;
   all.forEach((x, at) => {
     let li = mx.rows.get(x.code);
     if (!li) {
@@ -1775,10 +1805,10 @@ let mkPer = "day", mkHigh = "new", mkVol = 2;
 const mkMove = x => mkPer === "day" ? x.chg : since(x, mkPer === "week" ? 5 : 21);
 const mkWhen = () => ({day: liveCount ? "today" : "on the day", week: "in the last 5 trading days", month: "in the last 21 trading days"})[mkPer];
 const volFact = x => fact("Vol", nil(volx(x)) ? "–" : volx(x).toFixed(1) + "×"), turnFact = x => fact("Traded", "₹" + inr(traded(x) || 0, traded(x) < 10 ? 1 : 0) + " cr"), rsFact = x => fact("RS", x.s.rs === null ? "–" : String(x.s.rs));
-const usual = x => [turnFact(x), volFact(x), rsFact(x), fact("Off high", nil(below(x)) ? "–" : below(x).toFixed(1) + "%")];
-const highFacts = x => [fact("52W high", inr(x.top)), fact("Now below it", Math.max(0, below(x)).toFixed(1) + "%"), volFact(x), rsFact(x)];
-const lowFacts = x => [fact("52W low", inr(x.low)), fact("Now above it", Math.max(0, above(x)).toFixed(1) + "%"), volFact(x), rsFact(x)];
-const gapFacts = x => [fact("Opened", pct(gapOf(x), 1), tone(gapOf(x))), fact("Since open", pct(fromOpen(x), 1), tone(fromOpen(x))), volFact(x), turnFact(x)];
+const usual = x => [volFact(x), turnFact(x)];
+const highFacts = x => [fact("52W high", inr(x.top)), fact("Now below it", Math.max(0, below(x)).toFixed(1) + "%")];
+const lowFacts = x => [fact("52W low", inr(x.low)), fact("Now above it", Math.max(0, above(x)).toFixed(1) + "%")];
+const gapFacts = x => [fact("Opened", pct(gapOf(x), 1), tone(gapOf(x))), fact("Since open", pct(fromOpen(x), 1), tone(fromOpen(x)))];
 const newHigh = x => x.h > x.top0, newLow = x => !nil(x.low0) && x.l < x.low0;
 /* id: name, which stocks, the figures in each row, what the list is, the switch beside the stock choice, the figure on the overview */
 const MK = {
@@ -1787,7 +1817,7 @@ const MK = {
   hi: {name: "52W high", test: x => mkHigh === "new" ? newHigh(x) : below(x) <= 5, facts: highFacts, say: () => mkHigh === "new" ? "Crossed the 52-week high in this session." : "Price is within 5% of the 52-week high.", sw: "high"},
   lo: {name: "52W low", test: x => mkHigh === "new" ? newLow(x) : !nil(above(x)) && above(x) <= 5, facts: lowFacts, say: () => mkHigh === "new" ? "Fell below the 52-week low in this session." : "Price is within 5% of the 52-week low.", sw: "high"},
   vol: {name: "Volume buzzers", test: x => volx(x) >= mkVol, facts: usual, say: () => "Volume is " + mkVol + "× the 20-day average or more.", sw: "vol", big: x => volx(x).toFixed(1) + "×"},
-  val: {name: "Most traded", test: x => traded(x) > 0, facts: usual, say: () => "Ranked by money traded.", big: x => "₹" + inr(traded(x), 0) + " cr"},
+  val: {name: "Most traded", test: x => traded(x) > 0, facts: usual, say: () => "By money traded.", big: x => "₹" + inr(traded(x), 0) + " cr"},
   gu: {name: "Gap up", test: x => gapOf(x) >= 1, facts: gapFacts, say: () => "Opened 1% or more above the last close.", big: x => pct(gapOf(x), 1)},
   gd: {name: "Gap down", test: x => gapOf(x) <= -1, facts: gapFacts, say: () => "Opened 1% or more below the last close.", big: x => pct(gapOf(x), 1)}
 };
@@ -1795,11 +1825,10 @@ const mk = lead(); mk.subs = makeSubs(() => sub.market, id => { mk.max = SHOW; s
 mk.per = switcher([["day", "Day"], ["week", "Week"], ["month", "Month"]], () => mkPer, x => { mkPer = x; draw(); });
 mk.high = switcher([["new", "New"], ["near", "Within 5%"]], () => mkHigh, x => { mkHigh = x; draw(); });
 mk.vol = switcher([[2, "2×"], [3, "3×"], [5, "5×"]], () => mkVol, x => { mkVol = x; draw(); });
-mk.uni = uniSelect("mk", null, h("div", {className: "swap"}, mk.per.el, mk.high.el, mk.vol.el));
-mk.tools = Object.fromEntries(Object.keys(MK).map(id => [id, toolbar("mk_" + id)])); mk.bars = h("div");
-for (const id in MK) { mk.tools[id].box = h("div", {hidden: true}, mk.tools[id].el, mk.tools[id].chips); mk.bars.append(mk.tools[id].box); }
+mk.uni = uniSelect("mk"); mk.under = h("div", {className: "under"}, mk.per.el, mk.high.el, mk.vol.el);
+mk.tools = Object.fromEntries(Object.keys(MK).map(id => [id, toolbar("mk_" + id)])); mk.bars = h("div", {}, ...Object.values(mk.tools).map(t => t.chips));
 mk.none = h("p", {className: "none"}); mk.list = h("ol", {className: "list"}); mk.view = h("div"); mk.page = h("div"); mk.moreB = moreOf(mk);
-mk.page.append(mk.bars, mk.none, mk.list, mk.moreB);
+mk.page.append(mk.none, mk.list, mk.moreB);
 /* overview: how wide the move is, then the top of each list */
 const splitBar = () => { const a = h("i", {style: "background:var(--up)"}), b = h("i", {style: "background:var(--down)"}), l = h("span", {className: "up"}), r = h("span", {className: "down"}); return {el: [h("div", {className: "breadth"}, a, b), h("div", {className: "key2"}, l, r)], draw(n, m, t, u) { a.style.flexGrow = n || .001; b.style.flexGrow = m || .001; setText(l, n.toLocaleString("en-IN") + " " + t); setText(r, m.toLocaleString("en-IN") + " " + u); }}; };
 mk.ad = splitBar(); mk.hl = splitBar();
@@ -1807,7 +1836,7 @@ mk.emas = [["e20", "EMA 20"], ["e50", "EMA 50"], ["e100", "EMA 100"], ["e200", "
 mk.cards = Object.entries(MK).map(([id, m]) => { const n = h("b"), rows = h("span", {className: "tops"}), b = btn("mcard", "", () => { mk.max = SHOW; setSub("market", id); draw(); scrollTo(0, 0); mk.subs.el.querySelector("[aria-selected=true]").scrollIntoView({inline: "center", block: "nearest"}); }); b.append(h("span", {className: "nm"}, m.name), n, rows); return {id, m, n, rows, el: b}; });
 mk.cnote = h("p", {className: "soft small"}); mk.hlrow = h("div", {}, ...mk.hl.el);
 mk.view.append(...mk.ad.el, mk.hlrow, h("h3", {className: "group"}, "Stocks above their average price"), h("div", {className: "meters"}, ...mk.emas.map(e => e.el)), h("h3", {className: "group"}, "Top of each list"), mk.cnote, h("div", {className: "mcards"}, ...mk.cards.map(c => c.el)));
-$("s-market").append(mk.subs.el, ...mk.el, mk.uni.row, mk.view, mk.page);
+$("s-market").append(mk.subs.el, ...mk.el, oneRow(mk.uni.row, ...Object.values(mk.tools).flatMap(t => [t.flt, t.sort])), mk.under, mk.bars, mk.view, mk.page);
 /* once trading starts, only stocks that have traded today are counted */
 const mkBase = () => kept("mk" + uni.mk, () => { const p = pool_(uni.mk); return liveCount ? p.filter(x => x.live) : p; });
 function drawOver(base) {
@@ -1827,10 +1856,11 @@ function drawMarket() {
   mk.subs.draw([{id: "over", name: "Overview"}, ...Object.entries(MK).map(([id, m]) => ({id, name: m.name}))]); if (!MK[sub.market]) sub.market = "over";
   const id = sub.market, m = MK[id], over = !m; mk.view.hidden = !over; mk.page.hidden = over; warnLine(mk, hist && (id !== "lo" || hist.low));
   if (!hist) { setText(mk.p, problem); return; }
+  for (const k in MK) mk.tools[k].flt.hidden = mk.tools[k].sort.hidden = mk.tools[k].chips.hidden = k !== id;
   mk.uni.draw(); for (const [k, e] of [["per", mk.per], ["high", mk.high], ["vol", mk.vol]]) { e.el.hidden = over || m.sw !== k; e.draw(); }
   const base = mkBase(), day = liveCount ? "Live. " : "Session of " + niceDay(hist.date) + ". ";
-  if (over) { setText(mk.p, day + "Each stock counts the same."); tally(mk.n, base.filter(x => x.chg > 0).length, "of " + base.length + " up"); drawOver(base); return; }
-  for (const k in MK) mk.tools[k].box.hidden = k !== id; mk.tools[id].draw(); setText(mk.p, day + m.say());
+  if (over) { setText(mk.p, day.trim()); tally(mk.n, base.filter(x => x.chg > 0).length, "of " + base.length + " up"); drawOver(base); return; }
+  mk.tools[id].draw(); mk.tools[id].chips.hidden = !active("mk_" + id).length; setText(mk.p, day + m.say());
   const all = id === "lo" && !hist.low ? [] : base.filter(m.test), out = arrange("mk_" + id, all);
   tally(mk.n, out.length, out.length === all.length ? out.length === 1 ? "stock" : "stocks" : "of " + all.length);
   setText(mk.none, out.length || (id === "lo" && !hist.low) ? "" : all.length ? hidden("mk_" + id) : id === "vol" ? "No stock here has reached " + mkVol + "× its average volume yet. Volume builds up through the day." : "No stock is on this list right now."); mk.none.hidden = !mk.none.textContent;
@@ -1875,16 +1905,16 @@ const swatch = (c, t) => h("li", {className: "sw"}, square(c), h("span", {}, t))
 const condWords = w => conds[w].filter(c => c.on).map(c => { const L = libOf(w)[c.id], v = Array.isArray(c.v) ? c.v.map(k => EMAS[k][0]).join(", ") : c.v === null || c.v === undefined ? "" : unit(c.v, L.unit === "₹" || L.unit === "₹ cr" || L.unit === "%" || L.unit === "×" ? L.unit : L.unit ? " " + L.unit : ""); return L.say.replace(/\.$/, "") + (v ? ": " + v : "") + (c.p ? " (" + c.p.map(k => LOWS[k]).join(", ") + ")" : ""); });
 const GUIDES = {
   start: () => [h("h3", {}, "What this terminal does"), say("It checks every NSE stock with your own rules and shows which ones match. During market hours the prices are live from Angel One. It only reads prices, so it can never place an order."),
-    h("h3", {}, "Your day in 5 steps"), steps([["Before 9:15:", "tap Log in at the top and log in to Angel One. You do this once each trading day."], ["Check the market:", "in Scanners, the line under the title says if Nifty 500 is above its EMA 50. Above means new buys are allowed."], ["Find a buy:", "open Scanners, then Tight candle. Ready stocks show a Buy above price and an SL."], ["During the day:", "a stock moves to Above the buy price when it crosses. You place the order yourself in your broker app."], ["Evening:", "daily data updates by itself after the market closes. Check your open trades and move the SL if your rules say so."]]),
+    h("h3", {}, "Your day in 5 steps"), steps([["Before 9:15:", "tap Log in at the top and log in to Angel One. You do this once each trading day."], ["Check the market:", "in Scanners, the first line says if new buys are allowed. Green means the market is good, red means only hold."], ["Find a buy:", "open Scanners, then Tight candle. Ready stocks show a Buy above price and an SL."], ["During the day:", "a stock moves to Above the buy price when it crosses. You place the order yourself in your broker app."], ["Evening:", "daily data updates by itself after the market closes. Check your open trades and move the SL if your rules say so."]]),
     h("h3", {}, "The colours"), h("ul", {className: "sws"}, swatch("var(--up)", "Green: price is up, or a profit"), swatch("var(--down)", "Red: price is down, or a loss"), swatch("var(--bo)", "Amber: Breakout scanner"), swatch("var(--tc)", "Blue: Tight candle scanner"), swatch("var(--rs)", "Pink: RS scanner"), swatch("var(--sec)", "Grey: sector"))],
   tabs: () => [fold("t1", "Market", say("The mood of the whole market in one look."), listing([["Overview:", "how many stocks are up or down, new 52-week highs and lows, and how many are above their EMAs."], ["Gainers and Losers:", "for a day, week or month."], ["52W high and low:", "stocks that made a new one today, or are within 5% of it."], ["Volume buzzers:", "trading far more than usual."], ["Most traded, Gap up and Gap down:", "where the money is, and what opened far from the last close."]])),
-    fold("t2", "Scanners", say("Your three scans. Tap a condition box to switch it on or off. Edit changes the numbers."), listing([["Breakout:", "strong stocks that jumped today on big volume."], ["Tight candle:", "quiet days after a Breakout. This is where you find the buy price."], ["RS:", "stocks doing better than the index and their sector."], ["Near misses:", "stocks that miss only one or two conditions."], ["Small boxes:", "one box for each condition. Filled means passed, empty means failed."], ["Signal number:", "which Breakout it is since EMA 50 crossed above EMA 200, and its date. Your rules use only the first 4."], ["Overlap:", "shows only stocks that are in two scans at once."], ["Past days:", "which stocks passed on any earlier day."]])),
-    fold("t3", "Watchlist", say("Your own lists, each with its own colour. Tap the bookmark beside any stock to save it. A small square of that colour then shows beside the stock everywhere.")),
+    fold("t2", "Scanners", say("Your three scans. The first line says if new buys are allowed. Tap More for everything else."), listing([["Breakout:", "strong stocks that jumped today on big volume."], ["Tight candle:", "quiet days after a Breakout. This is where you find the buy price."], ["RS:", "stocks doing better than the index and their sector."], ["More:", "which stocks to check, the order, overlap, each condition with its count, Edit conditions and Past days. Tap a condition box to switch it on or off."], ["Near misses:", "inside More. Stocks that miss only one or two conditions."], ["Small boxes:", "seen when you open a stock. One box for each condition: filled means passed, empty means failed."], ["Signal number:", "which Breakout it is since EMA 50 crossed above EMA 200. Your rules use only the first 4. Open the stock to see the dates."], ["Overlap:", "inside More. Shows only stocks that are in two scans at once."], ["Past days:", "which stocks passed on any earlier day."]])),
+    fold("t3", "Watchlist", say("Your own lists, each with its own colour. Tap the bookmark beside any stock to save it. The bookmark then takes the colour of that list. If a stock is in more lists, a small square shows for each."), listing([["Add a stock:", "type its name in the box, or use More to paste many at once."], ["Delete a stock:", "tap the bin beside it. If it was a mistake, tap Undo at the top within 8 seconds."], ["Edit or delete the whole list:", "tap More, then Edit name and colour."]])),
     fold("t4", "Indices", say("Global markets, Indian indices and your own lists. Tap a tile to see its chart and every stock inside it.")),
     fold("t5", "Sectors", listing([["Today:", "which sectors are up or down for a day, week or month."], ["Rotation:", "where money is moving. Leading is strong and gaining. Improving is weak but gaining. Weakening is strong but losing. Lagging is weak and losing."]])),
     fold("t6", "IPO", say("Companies listed in the last year, with the gain or loss from the issue price.")), fold("t7", "MCX", say("Gold, silver, crude and other commodity futures. These prices come only from Angel One, so log in to see them.")),
-    fold("t8", "Buttons you see on every list", listing([["Stocks in:", "choose which stocks to check, such as Nifty 500 or your watchlist."], ["Filter:", "show only what you want, such as price or sector. Tap × on a filter to remove it."], ["Sort:", "change the order. The arrow button turns it around."], ["Tap a stock:", "opens its chart. Touch a candle to read its prices. Shaded days passed a scan."]]))],
-  scans: () => [say("These are your present settings. If you change them with Edit, this page changes too."), ...[["bo", "Breakout"], ["tc", "Tight candle"], ["rs", "RS"]].map(([w, n]) => { const d = fold("s" + w, n + " conditions", say({bo: "A stock must pass all of these on the same day.", tc: "First a Breakout, then some quiet days, then a candle that passes all of these.", rs: "RS compares a stock with the market. All of these must be true."}[w]), listing(condWords(w))); d.style.setProperty("--c", TAGS[w]); return d; }),
+    fold("t8", "Buttons you see on every list", listing([["Stocks in:", "choose which stocks to check, such as Nifty 500 or your watchlist. In the scanners it is inside More."], ["Filter:", "show only what you want, such as price or sector. Tap × on a filter to remove it."], ["Sort:", "change the order. The arrow button turns it around."], ["Small boxes with ×:", "your present choices. Tap × to remove one."], ["Tap a stock:", "opens its chart and all other details. Touch a candle to read its prices. Shaded days passed a scan, and the dotted line is the 20-day average volume."]]))],
+  scans: () => [say("These are your present settings. If you change them with Edit conditions, this page changes too."), ...[["bo", "Breakout"], ["tc", "Tight candle"], ["rs", "RS"]].map(([w, n]) => { const d = fold("s" + w, n + " conditions", say({bo: "A stock must pass all of these on the same day.", tc: "First a Breakout, then some quiet days, then a candle that passes all of these.", rs: "RS compares a stock with the market. All of these must be true."}[w]), listing(condWords(w))); d.style.setProperty("--c", TAGS[w]); return d; }),
     fold("s4", "Words in the Tight candle list", listing([["Ready:", "the candle passed. Buy only if the next day crosses its high."], ["Above the buy price:", "it has crossed the high today."], ["Opened too high, skip:", "it opened too far above the buy price."], ["Below the candle's low:", "it fell under the candle, so the setup is weak."]]))],
   rules: () => [say("From your Final Swing Strategy PDF of 28 December 2026. The tradesheet follows exactly these rules."),
     h("h3", {}, "Finding the trade"), steps([["Market:", "Nifty 500 closed above its EMA 50. Below it, no new buy."], ["Stock:", "not in the F&O list."], ["Trend:", "EMA 50 crossed above EMA 200. Use only the first 4 Breakouts after that."], ["Breakout:", "up 6% or more on 2 times the usual volume, within 10% of the 52-week high."], ["Wait:", "3 to 60 trading days. The Breakout day's low must hold."], ["Tight candle:", "an inside bar on low volume, near EMA 10 or EMA 20, closing above EMA 20."], ["Buy:", "only on the next trading day, when the price crosses the candle's high. Skip it if it opens more than 2% above."], ["Size:", "₹28,500 in one stock, 3 stocks at most, one buy in each. No adding."]]),
@@ -1964,7 +1994,7 @@ $("theme").onclick = () => {
 };
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", e => { if (!keep.get("theme")) paintTheme(e.matches ? "light" : "dark"); });
 let toastTimer;
-function toast(text, go) { const t = $("toast"); t.textContent = text; t.classList.toggle("go", !!go); t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), go ? 6000 : 2800); }
+function toast(text, go, undo) { const t = $("toast"); t.replaceChildren(h("span", {}, text), ...(undo ? [btn("", "Undo", () => { t.classList.remove("show"); undo(); })] : [])); t.classList.toggle("go", !!go); t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), undo ? 8000 : go ? 6000 : 2800); }
 for (const d of document.querySelectorAll("dialog")) { d.onclick = e => { if (e.target === d) d.close(); }; d.querySelector("[data-close]").onclick = () => d.close(); }
 
 /* ---------- live prices ---------- */
