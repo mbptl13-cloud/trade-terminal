@@ -257,7 +257,13 @@ dialog p{font-size:14.5px;color:var(--soft);margin-top:6px}dialog p.down{color:v
 /* info */
 .tsheet{margin-top:16px;padding:16px;background:var(--deck);border:1px solid var(--line);border-top:4px solid var(--l1)}.tsheet h2{font-size:24px;line-height:1.15;font-weight:700;font-stretch:112%}.tsheet p{margin-top:6px;font-size:15px;max-width:66ch}.tsheet p.small{font-size:13.5px;color:var(--soft);margin-top:0}
 a.big{display:flex;justify-content:center;min-height:54px;margin-top:14px;font-size:18px;max-width:420px}
-.tstab{margin-top:14px;border-top:1px solid var(--line);max-width:640px}.tsrow{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--soft)}.tsrow>:first-child{grid-column:1/4;color:var(--ink);font-weight:600;font-size:15.5px}.tsrow>:nth-child(2){text-align:right;font-size:16px;white-space:nowrap}.tsrow b{color:var(--ink);font-weight:600}.tsrow b.up{color:var(--up)}.tsrow b.down{color:var(--down)}.tsheet details{border:0}.tsheet summary{min-height:44px;font-size:14.5px;font-weight:400;color:var(--soft)}.tsheet details>div{padding-bottom:6px}.tsheet .acts{margin-top:6px}
+button.tsrow{width:100%;text-align:left;min-height:64px}.tsrow .go{display:inline-block;width:8px;height:8px;margin-left:8px;border:solid var(--soft);border-width:2px 2px 0 0;transform:rotate(45deg) translate(-1px,1px)}
+.tsrow>*{white-space:nowrap}.tsheet p.tshead{margin-top:22px;font-size:15px;font-weight:600}
+.ltot{display:flex;align-items:center;gap:4px 12px;margin-top:14px}.ltot p{flex:1;min-width:0;margin:0}.ltot>b{font-size:25px;line-height:1.1;font-weight:700;white-space:nowrap}
+.lots{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--line)}.lots li{border-bottom:1px solid var(--line)}
+.lot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;width:100%;padding:12px 0;text-align:left}.lot .sym{font-size:17px;font-weight:600}.lot .r{text-align:right;white-space:nowrap}.lot .r.sum{font-size:17px;font-weight:600}.lot small{font-size:14px;color:var(--soft)}.lot small.up{color:var(--up)}.lot small.down{color:var(--down)}.lot .up{color:var(--up)}.lot .down{color:var(--down)}
+.lot em{margin-left:9px;font-style:normal;font-weight:600;font-size:13px;padding:1px 7px;border:1px solid currentColor}
+.tstab{margin-top:14px;border-top:1px solid var(--line);max-width:640px}.tsrow{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:2px 8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--soft)}.tsrow>:first-child{grid-column:1/3;color:var(--ink);font-weight:600;font-size:15.5px}.tsrow>:nth-child(2){grid-column:3/5;text-align:right;font-size:16px;white-space:nowrap}.tsrow b{color:var(--ink);font-weight:600}.tsrow b.up{color:var(--up)}.tsrow b.down{color:var(--down)}.tsheet details{border:0}.tsheet summary{min-height:44px;font-size:14.5px;font-weight:400;color:var(--soft)}.tsheet details>div{padding-bottom:6px}.tsheet .acts{margin-top:6px}
 .guide{max-width:760px;font-size:15.5px;line-height:1.5;padding-top:6px}.guide h3{margin:22px 0 6px;font-size:19px;font-weight:700}.guide>p{margin-top:10px}.guide ul{list-style:none;margin:8px 0 0;padding:0}.guide ul li{padding:5px 0 5px 16px;position:relative}.guide ul li:not(.sw)::before{content:"";position:absolute;left:0;top:14px;width:6px;height:6px;background:var(--soft)}
 .guide .sws li{display:flex;align-items:center;gap:10px;padding:5px 0}.sws .sq{width:16px;height:16px}
 .steps{counter-reset:n;margin-top:8px}.steps li{counter-increment:n;position:relative;padding:6px 0 6px 36px;font-size:15.5px;line-height:1.45}.steps li:not(.nonum)::before{content:counter(n);position:absolute;left:0;top:7px;width:24px;height:24px;display:grid;place-items:center;background:var(--rise);font-size:14px;font-weight:700}.steps .nonum{counter-increment:none}.steps code{display:block;padding:9px 10px;margin-bottom:8px;background:var(--rise);font-size:13px;overflow-wrap:anywhere;user-select:all}.lnk{color:var(--ink);text-underline-offset:3px}
@@ -265,7 +271,7 @@ details{border-bottom:1px solid var(--line);--c:var(--ink)}summary{display:flex;
 .words dt{font-weight:700;font-size:16.5px;margin-top:14px}.words dd{color:var(--soft)}
 .rtable{margin:8px 0 6px;border-top:1px solid var(--line)}.rtable div{display:grid;grid-template-columns:1fr 1.7fr .8fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.35}.rtable .hd{color:var(--soft);font-size:13.5px}.rtable div:not(.hd) span:first-child{font-weight:600}.rtable span:last-child{text-align:right}
 
-@media(max-width:384px){.line{grid-template-columns:28px 14px minmax(0,1fr);column-gap:8px}.save,.key{width:28px}.key{font-size:18px}.key.small{font-size:14px}.sym{font-size:17px}.open{grid-template-columns:minmax(0,1fr) 50px auto;gap:0 9px}.open .spark{width:50px}.facts{gap:2px 16px}}
+@media(max-width:384px){.tsrow{font-size:13px;column-gap:6px}.tsheet{padding:16px 13px}.line{grid-template-columns:28px 14px minmax(0,1fr);column-gap:8px}.save,.key{width:28px}.key{font-size:18px}.key.small{font-size:14px}.sym{font-size:17px}.open{grid-template-columns:minmax(0,1fr) 50px auto;gap:0 9px}.open .spark{width:50px}.facts{gap:2px 16px}}
 @media(min-width:760px){
  .mcards{grid-template-columns:repeat(4,minmax(0,1fr))}.meters{max-width:640px}
  .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -300,7 +306,7 @@ details{border-bottom:1px solid var(--line);--c:var(--ink)}summary{display:flex;
   <section id="s-ipo" role="tabpanel" aria-labelledby="t-ipo" hidden></section>
   <section id="s-mcx" role="tabpanel" aria-labelledby="t-mcx" hidden></section>
   <section id="s-info" role="tabpanel" aria-labelledby="t-info" hidden></section>
-  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 18</p>
+  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 19</p>
 </div>
 <nav class="dock"><div role="tablist"><i></i>
   <button id="t-market" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M4 20v-7h4v7zM10 20V4h4v16zM16 20V9h4v11z"/></svg>Market</button>
@@ -1882,19 +1888,61 @@ function googleSheet() {
   const formula = y => '=IMPORTDATA("' + SHEETS + "trades-" + y + '.csv")';
   sheet("Use Google Sheets", h("h3", {}, "Quick way, with all colours"), h("ol", {className: "steps"}, h("li", {}, "Tap Download Excel."), h("li", {}, "Open the downloaded file and choose the Google Sheets app. It shows the trades up to that day.")),
     out_("btn", "Download Excel", SHEETS + "Tradesheet.xlsx"),
-    h("h3", {}, "A Google Sheet that updates itself"), h("p", {}, "Set it up once. It has the same trades and details, but without the colours."),
+    h("h3", {}, "A Google Sheet that updates itself"), h("p", {}, "Set it up once. It has every buy since 1 January 2026, without the colours. Max 3, Max 5 and All setups are only in the Excel file and on this page."),
     h("ol", {className: "steps"}, h("li", {}, "Open ", out_("lnk", "sheets.new", "https://sheets.new"), " in Chrome. A computer is easier."), h("li", {}, "Paste this in cell A1:"), ...years.map(y => h("li", {className: "nonum"}, h("code", {}, formula(y)), btn("btn", "Copy for " + y, () => copyText(formula(y), "Copied. Paste it in cell A1.")))), h("li", {}, "If Google asks, tap Allow access. For the next year, add a new sheet and use that year's line."), h("li", {}, "Copy the address of the sheet and paste it here:")),
     i, err, h("div", {className: "acts"}, btn("btn main", "Save link", () => { const u = i.value.trim(); if (!goodSheet(u)) { err.textContent = "That isn't a Google Sheet link. It should start with https://docs.google.com/spreadsheets/"; return; } gsheet = u; keep.save("gsheet", u); inf.sig = ""; closeSheet(); toast("Saved. Open Tradesheet now opens your Google Sheet."); draw(); }),
       gsheet ? btn("btn", "Remove link", () => { gsheet = ""; keep.save("gsheet", ""); inf.sig = ""; closeSheet(); draw(); }) : ""));
 }
+/* ---------- the three lists since 2016: at most 3 open, at most 5 open, every setup ---------- */
+const TLISTS = {max3: ["Max 3", "At most 3 stocks open at one time"], max5: ["Max 5", "At most 5 stocks open at one time"], all: ["All setups", "Every good-market setup, no limit"]};
+const rupee = n => (n < 0 ? "−₹" : n ? "+₹" : "₹") + Math.abs(Math.round(n)).toLocaleString("en-IN");
+const lot = {data: null, key: "", id: "", year: "", show: "all", max: SHOW, open: new Set()};
+async function loadLists() {
+  const key = hist.made; if (lot.data && lot.key === key) return;
+  const q = await fetch(SHEETS + "trade-lists.json?v=" + key.replace(/\D/g, "")); if (!q.ok) throw new Error("HTTP " + q.status);
+  const j = await q.json(), out = {upto: j.upto}; if (!j.cols || !Object.keys(TLISTS).every(k => Array.isArray(j[k]))) throw new Error("format");
+  for (const k in TLISTS) out[k] = j[k].map(a => Object.fromEntries(j.cols.map((c, i) => [c, a[i]]))).reverse();
+  lot.data = out; lot.key = key;
+}
+function openList(id) {
+  Object.assign(lot, {id, year: "", show: "all", max: SHOW}); lot.open.clear();
+  const box = h("div"), name = TLISTS[id][0];
+  const load = () => { box.replaceChildren(h("p", {role: "status"}, "Loading trades…")); loadLists().then(() => fillList(box), () => box.replaceChildren(h("p", {role: "alert"}, "The trades didn't load. Check your internet and try again."), h("div", {className: "acts"}, btn("btn main", "Try again", load)))); };
+  moreSheet(name, "var(--l1)", h("p", {}, TLISTS[id][1] + "."), box); load();
+}
+function fillList(box) {
+  const all = lot.data[lot.id], years = [...new Set(all.map(t => t.start.slice(0, 4)))];
+  const pick = h("select", {"aria-label": "Year of buying"}, h("option", {value: ""}, "All years"), ...years.map(y => h("option", {value: y}, y)));
+  const again = () => { lot.max = SHOW; draw_(); }; pick.value = lot.year; pick.onchange = () => { lot.year = pick.value; again(); };
+  const view = switcher([["all", "All"], ["open", "Open"], ["win", "Profit"], ["loss", "Loss"]], () => lot.show, x => { lot.show = x; again(); });
+  const total = h("b"), words = h("p", {role: "status"}), list = h("ol", {className: "lots"}), none = h("p", {}, "No trades here. Choose another year or All."), more = btn("btn", "Show more", () => { lot.max += SHOW; draw_(); }, {style: "margin-top:14px"});
+  const fits = {all: () => true, open: t => !t.end, win: t => t.end && t.profit > 0, loss: t => t.end && t.profit <= 0};
+  function item(t) {
+    const key = t.sym + t.start, move = (t.price / t.buy - 1) * 100, li = h("li"), full = h("div", {hidden: !lot.open.has(key)});
+    const b = btn("lot", "", () => { lot.open.has(key) ? lot.open.delete(key) : lot.open.add(key); show(); }, {"aria-expanded": "false"});
+    b.append(h("span", {className: "sym"}, t.sym, t.end ? "" : h("em", {style: "color:var(--tc)"}, "Open")), h("span", {className: "r sum " + tone(t.profit)}, rupee(t.profit)),
+      h("small", {}, niceDay(t.start, false, true) + (t.end ? " to " + niceDay(t.end, false, true) : "")), h("small", {className: "r " + tone(move)}, pct(move, 1)));
+    const show = () => { const on = lot.open.has(key); full.hidden = !on; b.setAttribute("aria-expanded", String(on)); if (on && !full.firstChild) full.append(pairs([["Company", t.name || t.sym], ["Buy price", inr(t.buy)], [t.end ? "Sell price" : "Last price", inr(t.price)], ["Why sold", t.why || "Still open"], ["Quantity", String(t.qty)], ["Days held", String(t.days)], ["Breakout date", niceDay(t.sig, false, true)], ["Touched +30%", t.big ? "Yes" : "No"]])); };
+    show(); li.append(b, full); return li;
+  }
+  function draw_() {
+    view.draw(); const some = all.filter(t => (!lot.year || t.start.startsWith(lot.year)) && fits[lot.show](t)), n = f => some.filter(fits[f]).length, sum = some.reduce((a, t) => a + t.profit, 0);
+    total.className = sum ? tone(sum) : ""; setText(total, rupee(sum)); setText(words, inr(some.length, 0) + (some.length === 1 ? " trade" : " trades") + (lot.show === "all" ? ": " + inr(n("win"), 0) + " won, " + inr(n("loss"), 0) + " lost, " + n("open") + " open" : ""));
+    list.replaceChildren(...some.slice(0, lot.max).map(item)); list.hidden = !some.length; none.hidden = !!some.length; more.hidden = some.length <= lot.max;
+  }
+  box.replaceChildren(h("div", {className: "pick"}, h("label", {className: "sortby"}, h("span", {}, "Year of buying"), pick), view.el), h("div", {className: "ltot"}, words, total), none, list, more,
+    h("p", {style: "margin-top:16px"}, "Newest buy first, prices up to " + niceDay(lot.data.upto, true) + ". Tap a trade for all details. Past prices, not real orders."));
+  draw_();
+}
 function drawCard() {
-  const t = hist && hist.trades, sig = JSON.stringify([t, gsheet, hist && hist.made, problem]); if (sig === inf.sig) return; inf.sig = sig;
-  const money = n => h("b", {className: n ? tone(n) : ""}, (n < 0 ? "−₹" : "+₹") + Math.abs(n).toLocaleString("en-IN")), row = (name, a) => h("div", {className: "tsrow"}, h("span", {}, name), h("span", {}, money(a.booked + a.paper)), h("span", {}, h("b", {}, String(a.n)), " trades"), h("span", {}, h("b", {}, String(a.win)), " won"), h("span", {}, h("b", {}, String(a.loss)), " lost"), h("span", {}, h("b", {}, String(a.open)), " open"));
+  const t = hist && hist.trades, L = t && t.lists && Object.keys(TLISTS).every(k => t.lists[k]) ? t.lists : null, sig = JSON.stringify([t, gsheet, hist && hist.made, problem]); if (sig === inf.sig) return; inf.sig = sig;
+  const money = n => h("b", {className: n ? tone(n) : ""}, (n < 0 ? "−₹" : "+₹") + Math.abs(n).toLocaleString("en-IN")), row = (name, a, go) => h(go ? "button" : "div", go ? {className: "tsrow", type: "button", onclick: go} : {className: "tsrow"}, h("span", {}, name), h("span", {}, money(a.booked + a.paper), go ? h("i", {className: "go"}) : ""), h("span", {}, h("b", {}, inr(a.n, 0)), " trades"), h("span", {}, h("b", {}, inr(a.win, 0)), " won"), h("span", {}, h("b", {}, inr(a.loss, 0)), " lost"), h("span", {}, h("b", {}, String(a.open)), " open"));
   inf.card.replaceChildren(h("h2", {}, "Tradesheet"), ...(t ? [
-    h("p", {}, "Every buy your final swing rules gave since 1 January 2026, past and open, with prices up to " + niceDay(t.last, true) + "."),
+    h("p", {}, L ? "All trades your final swing rules gave since 2016, past and open, with prices up to " + niceDay(L.upto, true) + ". Tap a list to see its trades." : "Every buy your final swing rules gave since 1 January 2026, past and open, with prices up to " + niceDay(t.last, true) + "."),
+    ...(L ? [h("div", {className: "tstab"}, ...Object.entries(TLISTS).map(([k, [n]]) => row(n, L[k], () => openList(k))))] : []),
     out_("btn main big", "Open Tradesheet", gsheet || viewer()),
-    h("div", {className: "tstab"}, row("Good market", t.good), row("Weak market", t.weak)),
-    fold("note", "What do these numbers mean?", h("p", {className: "small"}, "Weak market means Nifty 500 was below its EMA 50, so your rules say no buy. Profit is after charges, with ₹28,500 in each trade and open trades at their last price. It counts every trade, not only 3 at a time.")),
+    ...(L ? [h("p", {className: "tshead"}, "Every buy since 1 January 2026")] : []), h("div", {className: "tstab", style: L ? "margin-top:6px" : ""}, row("Good market", t.good), row("Weak market", t.weak)),
+    fold("note", "What do these numbers mean?", ...(L ? [h("p", {className: "small"}, "Max 3 never holds more than 3 stocks, and Max 5 never more than 5. When a place is free, the stock nearest to its 52-week high is bought. All setups has no limit. Up to 23 December 2026 the trades come from your final backtest, and each new day is added after that.")] : []), h("p", {className: "small"}, "Weak market means Nifty 500 was below its EMA 50, so your rules say no buy. Profit is after charges, with ₹28,500 in each trade and open trades at their last price. " + (L ? "Good market and Weak market count only buys since 1 January 2026, with no limit. Good market can have a few more trades than All setups, because the backtest had no data for about 20 newer stocks. Past results don't promise future profit." : "It counts every trade, not only 3 at a time."))),
     h("div", {className: "acts"}, out_("btn", "Download Excel", SHEETS + "Tradesheet.xlsx"), btn("btn", gsheet ? "Change Google Sheet" : "Use Google Sheets", googleSheet), gsheet ? out_("btn", "Open Excel view", viewer()) : "")]
     : [h("p", {}, hist ? "The tradesheet is being prepared. It's ready about 15 minutes after you upload build_history.py. Then refresh this page." : problem)]));
 }

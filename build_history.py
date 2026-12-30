@@ -1,4 +1,4 @@
-"""Builds data/history.json: the daily numbers that the Trade Terminal page needs (Version 17).
+"""Builds data/history.json: the daily numbers that the Trade Terminal page needs (Version 19).
 
 Runs on GitHub every evening. It uses no login and no secrets.
 Prices: Yahoo Finance (daily, split-adjusted). Stock list, index values, index stock lists and IPO list: NSE. MCX contracts: Kite.
@@ -1276,6 +1276,192 @@ def all_trades(series, rows, past, fno, old, today):
     return sorted(out, key=lambda t: (t["start"], t["sym"]))
 
 
+# ---------- the three trade lists: at most 3 stocks open, at most 5 stocks open, and all setups ----------
+TRADE_LISTS = {"max3": ("Max 3", 3), "max5": ("Max 5", 5), "all": ("All setups", 10 ** 6)}
+LISTS_START = "trade-lists-start.json"                                  # trades of 2016 to 23 December 2026, from the final backtest. Never changes
+LIST_COLS = ["sym", "name", "start", "buy", "qty", "end", "price", "why", "days", "sig", "big", "profit", "last", "ref"]
+LIST_WHY = {"SL": "7% SL hit", "EMA20": "EMA20 exit", "EMA50": "EMA50 exit"}
+LIST_REDO = 3                                                                # the last days are worked out again on every run, in case a price came late
+
+
+def list_rules(past, fno):
+    """market(day): did Nifty 500 close above its EMA 50. in_fno(sym, day): was the stock in F&O."""
+    days, five = past["days"], pd.Series(past["close"]["Nifty 500"], dtype=float)
+    above = list(five > five.ewm(span=50, adjust=False).mean())
+    base, moves = set(fno["base"].split()), {}
+    for d, plus, minus in fno.get("log", []):
+        for text, yes in ((plus, True), (minus, False)):
+            for s in text.split():
+                moves.setdefault(s, []).append((d, yes))
+
+    def in_fno(s, d):
+        on = s in base
+        for day, yes in moves.get(s, ()):
+            if day <= d.isoformat():
+                on = yes
+        return on
+
+    return (lambda d: above[max(0, bisect.bisect_right(days, d.isoformat()) - 1)]), in_fno
+
+
+def new_lot(z, i, sym, buy, qty):
+    """A trade bought on day i, before its first day is checked. buy is in paise."""
+    return {"sym": sym, "start": z["day"][i], "buy": buy, "qty": qty, "sl": buy * 0.93, "top": buy, "topday": z["day"][i], "hit": {}, "big": False, "red": None, "redday": None, "days": 0}
+
+
+def stock_setups(sym, z, in_fno, start, end):
+    """Every buy the rules allow from start to end, whether the stock is held or not. Market and free places are checked later."""
+    day, o, h, l, c, v = (z[k] for k in ("day", "o", "h", "l", "c", "v"))
+    e10, e20 = z["ema"][0], z["ema"][1]
+    size = (h - l) / np.maximum(h, 1) * 100
+    b, p, out = None, None, []
+    for i in range(max(11, bisect.bisect_left(day, start - dt.timedelta(days=600))), len(day)):
+        if day[i] > end:
+            break
+        if b and b["tight"] and day[i] >= start and o[i] <= h[i - 1] * 1.02 and h[i] > h[i - 1] and not in_fno(sym, day[i]):
+            buy = float(max(o[i], h[i - 1]))
+            qty = int(PER_STOCK * 100 // buy)
+            if qty:
+                off = (1 - c[i - 1] / max(h[max(0, i - 252):i])) * 100
+                out.append({"i": i, "sym": sym, "buy": buy, "qty": qty, "day": day[i], "bar": day[i - 1], "sig": day[b["i"]], "off": float(off)})
+        up = bool(z["up"][i])
+        for q in (b, p):
+            if q:
+                q["low"] = min(q["low"], int(l[i]))
+                q["trend"] = q["trend"] and up
+        if b:
+            b["tight"] = bool(b["ok"] and 3 <= i - b["i"] <= 60 and b["trend"] and (b["low"] >= b["l"] or p and p["trend"] and p["low"] >= p["l"])
+                              and h[i] <= h[i - 1] and l[i] >= l[i - 1] and size[i] <= size[i - 10:i].mean() and v[i] <= v[b["i"]] * 0.6
+                              and c[i] >= e20[i] and min(abs(l[i] / e10[i] - 1), abs(l[i] / e20[i] - 1)) <= 0.03)
+        if z["hit"][i]:
+            p, b = b, {"i": i, "l": int(l[i]), "low": 1 << 60, "trend": up, "ok": int(z["count"][i]) <= 4, "tight": False}
+    return out
+
+
+def follow(t, z, end):
+    """Works out one trade again from its buy day up to end. Fills in the exit, or the last price when it is still open."""
+    i = bisect.bisect_left(z["day"], dt.date.fromisoformat(t["start"]))
+    if i >= len(z["day"]) or z["day"][i] > end:
+        return t
+    close = float(z["c"][i]) / 100
+    if t["ref"] and abs(close / t["ref"] - 1) > 0.02:                   # a split or bonus after the buy changed all older prices
+        f = close / t["ref"]
+        t["buy"], t["qty"] = round(t["buy"] * f, 2), max(1, round(t["qty"] / f))
+    t["ref"] = round(close, 2)
+    lot, done, k = new_lot(z, i, t["sym"], t["buy"] * 100, t["qty"]), None, i
+    for k in range(i, len(z["day"])):
+        if z["day"][k] > end:
+            k -= 1
+            break
+        done = trade_exit(z, k, lot)
+        if done:
+            break
+    price, why = done or (float(z["c"][k]), "")
+    base = why.replace(" gap", "")
+    text = ("SL at cost hit" if 20 in lot["hit"] else "SL at -3% hit") if base == "SL" and 10 in lot["hit"] else LIST_WHY.get(base, "")
+    t.update(end=z["day"][k].isoformat() if done else "", price=round(price / 100, 2), why=text, days=lot["days"], big=int(lot["big"]), last=z["day"][k].isoformat(), at_close=base == "EMA50",
+             profit=round((price / 100 - t["buy"]) * t["qty"] - t["buy"] * t["qty"] * COST / 100, 2))
+    return t
+
+
+def one_list(trades, setups, series, market, places, cut, end):
+    """Goes on from the trades before the day cut. Sales come first. If there are more buys than free places, the stock nearest to its 52-week high is bought first."""
+    c = cut.isoformat()
+    keep = [t for t in trades if t["start"] < c]
+    for t in keep:                                                      # open trades, and trades sold on the days that are worked out again
+        if not t["end"] or t["end"] >= c:
+            if t["sym"] in series:
+                follow(t, series[t["sym"]], end)
+            elif t["last"] < (end - dt.timedelta(days=30)).isoformat():
+                t.update(end=t["last"], why="No prices any more")       # left NSE or got a new symbol: free its place
+    sold, day = {}, {}
+    for t in keep:
+        if t["end"]:
+            sold[t["sym"]] = max(sold.get(t["sym"], ""), t["end"])
+    for s in setups:
+        day.setdefault(s["day"], []).append(s)
+    for d in sorted(day):
+        now = d.isoformat()
+        # sold at the close (EMA50): the place is free from the next day. Any other sale frees it on the same day
+        held = {t["sym"] for t in keep if not t["end"] or t["end"] > now or t["end"] == now and t.get("at_close")}
+        for new in sorted(day[d], key=lambda s: s["off"]):
+            s = new["sym"]
+            if len(held) >= places:
+                break
+            if s in held or not market(new["bar"]) or new["sig"].isoformat() <= sold.get(s, ""):      # after an exit the stock needs a new Breakout
+                continue
+            t = follow({"sym": s, "name": "", "start": now, "buy": round(new["buy"] / 100, 2), "qty": new["qty"], "sig": new["sig"].isoformat(), "ref": None}, series[s], end)
+            keep.append(t)
+            if t["end"]:
+                sold[s] = t["end"]
+            if t["end"] != now:
+                held.add(s)
+    return keep
+
+
+def trade_lists(series, rows, past, fno, today):
+    """{"upto": day, "max3": [trades], "max5": [...], "all": [...]}: the finished past, continued with every new day."""
+    with open(LISTS_START) as f:
+        start = json.load(f)
+    saved = json.loads(branch_file("trade-lists.json") or b"{}")
+    was = saved if saved.get("upto", "") >= start["upto"] and all(k in saved for k in TRADE_LISTS) else start
+    market, in_fno = list_rules(past, fno)
+    done = [d for d in past["days"] if d <= was["upto"]][-LIST_REDO:]
+    cut = max(dt.date.fromisoformat(done[0]), dt.date.fromisoformat(start["upto"]) + dt.timedelta(days=1)) if done else dt.date.fromisoformat(start["upto"]) + dt.timedelta(days=1)
+    setups = [x for s, z in series.items() for x in stock_setups(s, z, in_fno, cut, today)]
+    names, out = {x[0]: x[1] for x in rows}, {"upto": max(today.isoformat(), was["upto"]), "cols": LIST_COLS}
+    for k, (_, places) in TRADE_LISTS.items():
+        trades = one_list([dict(zip(was["cols"], t)) for t in was[k]], setups, series, market, places, cut, today)
+        for t in trades:
+            t["name"] = t["name"] or names.get(t["sym"], "")
+        out[k] = [[t.get(x) for x in LIST_COLS] for t in sorted(trades, key=lambda t: (t["start"], t["sym"]))]
+    return out
+
+
+def last_lists():
+    """The lists of the last good run, used when today's can't be worked out."""
+    saved = json.loads(branch_file("trade-lists.json") or b"{}")
+    return saved if all(k in saved for k in ("upto", "cols", *TRADE_LISTS)) else None
+
+
+def list_sums(lists):
+    """The totals of the three lists, for the page."""
+    out = {"upto": lists["upto"]}
+    for k in TRADE_LISTS:
+        ts = [dict(zip(lists["cols"], t)) for t in lists[k]]
+        done, still = [t for t in ts if t["end"]], [t for t in ts if not t["end"]]
+        win = sum(t["profit"] > 0 for t in done)
+        out[k] = {"n": len(ts), "open": len(still), "win": win, "loss": len(done) - win, "booked": round(sum(t["profit"] for t in done)), "paper": round(sum(t["profit"] for t in ts)) - round(sum(t["profit"] for t in done))}
+    return out
+
+
+def list_sheets(book, lists):
+    """Adds the sheets Max 3, Max 5 and All setups to the Excel file, newest buy on top."""
+    from openpyxl.styles import Alignment, Font, PatternFill
+    head = [("Stock", 15), ("Status", 10), ("Profit ₹", 12), ("Price move %", 10), ("Buy date", 13), ("Buy price", 11), ("Sell date", 13), ("Sell or last price", 12), ("Why sold", 20), ("Qty", 8), ("Days held", 8), ("Breakout date", 13), ("Touched +30%", 10), ("Company", 38)]
+    ink, bg = {"PROFIT": "0B7A52", "LOSS": "C0392B", "OPEN": "1F63B5"}, PatternFill("solid", fgColor="E3EFE9")
+    text, total = {"max3": "at most 3 stocks open at one time", "max5": "at most 5 stocks open at one time", "all": "every good-market setup, with no limit on places"}, list_sums(lists)
+    day, words = lambda x: dt.date.fromisoformat(x) if x else None, (1, 2, 9, 13, 14)               # words: the columns with text
+    for n, (k, (name, _)) in enumerate(TRADE_LISTS.items(), 1):
+        w, a = book.create_sheet(name, n), total[k]
+        w["A1"], w["A1"].font = f"{name}: {text[k]}", Font(name="Calibri", bold=True, size=14)
+        w["A2"] = f"{a['n']:,} trades since 2016: {a['win']:,} won, {a['loss']:,} lost, {a['open']} open. Profit ₹{(a['booked'] + a['paper']) / 1e5:.2f} lakh after {COST}% charges, with about ₹{PER_STOCK:,} in each trade. Past prices, not real orders."
+        for i, (h, wide) in enumerate(head, 1):
+            x = w.cell(3, i, h)
+            x.font, x.fill, x.alignment = Font(name="Calibri", bold=True), bg, Alignment(wrap_text=True, vertical="top", horizontal="left" if i in words else "right", indent=int(i in words[2:]))
+            w.column_dimensions[x.column_letter].width = wide
+        for r, t in enumerate((dict(zip(lists["cols"], t)) for t in reversed(lists[k])), 4):
+            status = "OPEN" if not t["end"] else "PROFIT" if t["profit"] > 0 else "LOSS"
+            for i, v in enumerate((t["sym"], status, t["profit"], t["price"] / t["buy"] - 1, day(t["start"]), t["buy"], day(t["end"]), t["price"], t["why"] or "Still open", t["qty"], t["days"], day(t["sig"]), "Yes" if t["big"] else "No", t["name"]), 1):
+                x = w.cell(r, i, v)
+                x.alignment = Alignment(horizontal="left" if i in words else "right", indent=int(i in words[2:]))
+                if i in (2, 3, 4):
+                    x.font = Font(name="Calibri", color=ink[status], bold=i == 2)
+                if i in (3, 4, 5, 6, 7, 8, 12):
+                    x.number_format = {3: "+#,##0;-#,##0;0", 4: "+0.0%;-0.0%;0.0%", 6: "#,##0.00", 8: "#,##0.00"}.get(i, "d mmm yyyy")
+        w.freeze_panes, w.auto_filter.ref = "B4", f"A3:N{len(lists[k]) + 3}"
+
+
 # ---------- the tradesheet: one Excel file with a sheet for every year, grouped by month ----------
 SHEET = [   # heading, field, width, kind
     ("No.", "no", 6, "int"), ("Stock", "sym", 15, ""), ("Status", "status", 10, ""), ("Market", "market", 10, ""), ("Buy date", "start", 12, "date"), ("Buy price", "buy", 11, "rs"), ("Qty", "qty", 7, "int"),
@@ -1310,7 +1496,7 @@ def most_open(part):
     return best
 
 
-def tradesheet(trades, path, made):
+def tradesheet(trades, path, made, lists=None):
     try:
         import openpyxl
     except ImportError:
@@ -1380,7 +1566,7 @@ def tradesheet(trades, path, made):
     s.sheet_properties.tabColor, s.sheet_view.showGridLines = "E3B341", False
     put(s, 1, 1, "Final Swing Strategy: tradesheet", True, size=16)
     put(s, 2, 1, f"Every buy the rules gave since 1 January 2026. Prices up to {day(last):%d %b %Y}. File made on {made}." if last else "No trades yet.", color="4A5F67")
-    put(s, 3, 1, f"Each trade uses ₹{PER_STOCK:,} and {COST}% charges. This counts all possible trades, not only 3 at a time. Worked out from past prices, not real orders.", color="4A5F67")
+    put(s, 3, 1, f"Each trade uses ₹{PER_STOCK:,} and {COST}% charges. This page counts every buy since 1 January 2026, in good and weak markets. The sheets Max 3, Max 5 and All setups follow your rules since 2016. Worked out from past prices, not real orders.", color="4A5F67")
     r, names = 5, ["Month of buying", "Trades", "Open", "Winners", "Losers", "Win rate", "Booked profit ₹", "Open profit ₹", "Total ₹", "Good market ₹", "Weak market ₹"]
 
     def line(r, label, part, bold=False, bg=None):
@@ -1452,10 +1638,13 @@ def tradesheet(trades, path, made):
     for r, (a, b) in enumerate(GUIDE, 3):
         put(g, r, 1, a, True, how=left)
         put(g, r, 2, b, how=Alignment(vertical="top", wrap_text=True))
+    if lists:
+        list_sheets(book, lists)
     book.save(path)
 
 
-GUIDE = [("Status", "OPEN: not sold yet. PROFIT or LOSS: sold, after charges."), ("Market", "Good: Nifty 500 closed above its EMA50 on the evening before the buy. WEAK: it closed below, so your rules say no buy. Weak trades are listed only for study."),
+GUIDE = [("Max 3, Max 5, All setups", "Good-market trades since 2016. Max 3 never holds more than 3 stocks, Max 5 never more than 5. When a place is free, the stock nearest to its 52-week high is bought. All setups has no limit. Up to 23 December 2026 they come from the final backtest, then new days are added daily."),
+    ("Test part ended", "The backtest ran in 3 parts. Trades still open at the end of a part were closed on that day."), ("Status", "OPEN: not sold yet. PROFIT or LOSS: sold, after charges."), ("Market", "Good: Nifty 500 closed above its EMA50 on the evening before the buy. WEAK: it closed below, so your rules say no buy. Weak trades are listed only for study."),
     ("Buy price", "The high of the tight candle, crossed on the next trading day. If the stock opened above it, the open price. If it opened more than 2% above, there was no buy."), ("Qty", f"₹{PER_STOCK:,} divided by the buy price, rounded down. A stock that costs more than this for one share is left out."),
     ("First SL and SL now", "The first SL is 7% below the buy price. After +10% it moves to 3% below the buy price. After +20% it moves to the buy price. Each move works from the next day."),
     ("EMA20 exit", "Used before +30%, and only after the first 5 days. A red candle closes below EMA20, then its low breaks. Cancelled if a day closes back above EMA20."), ("EMA50 exit", "Used after +30%. A day closes below EMA50, sold at that close."),
@@ -1481,6 +1670,7 @@ def make_trades(series, rows, past, fno, today, folder):
     """Works out all trades and writes the files. Returns ({file name: path}, short summary for the page)."""
     old = json.loads(branch_file("trades.json") or b"[]")
     trades = all_trades(series, rows, past, fno, old, today)
+    lists = attempt("Three trade lists", lambda: trade_lists(series, rows, past, fno, today), None) or attempt("Last good trade lists", last_lists, None) or None
     seq = Counter()
     for t in trades:
         seq[t["start"][:4]] += 1
@@ -1491,9 +1681,16 @@ def make_trades(series, rows, past, fno, today, folder):
     for y in seq:
         with open(made[f"trades-{y}.csv"], "w", encoding="utf-8") as f:
             f.write(trade_csv(trades, y))
-    tradesheet(trades, made["Tradesheet.xlsx"], f"{dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))):%d %b %Y, %H:%M}")
+    tradesheet(trades, made["Tradesheet.xlsx"], f"{dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))):%d %b %Y, %H:%M}", lists)
+    if lists:
+        made["trade-lists.json"] = os.path.join(folder, "trade-lists.json")
+        with open(made["trade-lists.json"], "w") as f:
+            json.dump(lists, f, separators=(",", ":"), ensure_ascii=False)
     good = [t for t in trades if t["market"] == "Good"]
     brief = {"years": sorted(seq, reverse=True), "last": max((t["last"] for t in trades), default=""), "all": sums(trades), "good": sums(good), "weak": sums([t for t in trades if t["market"] != "Good"])}
+    if lists:
+        brief["lists"] = list_sums(lists)
+        print("Trade lists up to", lists["upto"] + ":", ", ".join(f"{n} {len(lists[k])}" for k, (n, _) in TRADE_LISTS.items()))
     print("Trades:", len(trades), "open:", brief["all"]["open"])
     return made, brief
 
