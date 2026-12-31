@@ -233,6 +233,11 @@ dialog h2{font-size:21px;line-height:1.2;overflow-wrap:anywhere}dialog h3{font-s
 dialog label.t{display:block;margin:14px 0 5px;font-size:14.5px}
 dialog p{font-size:14.5px;color:var(--soft);margin-top:6px}dialog p.down{color:var(--down)}dialog .acts+p{margin-top:14px}
 .dhead{display:flex;justify-content:space-between;align-items:center;gap:14px;position:sticky;top:-16px;margin-top:-16px;padding-top:12px;background:var(--deck);z-index:2}
+.mode{display:flex;align-items:center;gap:9px;margin-top:10px;font-weight:600}
+dialog .acts.stick{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));margin:14px 0 calc(-24px - env(safe-area-inset-bottom));padding:12px 0 calc(16px + env(safe-area-inset-bottom));background:var(--deck);border-top:1px solid var(--line);z-index:1}
+.btn:disabled{opacity:.4}.toast button{white-space:nowrap;flex:none}
+.arr{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}.arr li{display:grid;grid-template-columns:26px 26px minmax(0,1fr) auto auto;gap:6px;align-items:center;min-height:56px;border-bottom:1px solid var(--line);font-size:16px;font-weight:600}.arr li>b{color:var(--soft);font-weight:400}.arr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;display:block}.arr button{width:48px;min-height:46px;display:grid;place-items:center;border:1px solid var(--line)}.arr button:disabled{opacity:.25}
+.setrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.setrow>span{flex:1;min-width:0;font-weight:600}.setrow small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
 .cond{display:grid;grid-template-columns:22px 1fr auto;gap:4px 12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .cond .val{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--soft)}.cond .val input[type=number]{width:92px;text-align:right}
 .cond .opts{gap:2px 16px;grid-column:2/-1;display:flex;flex-wrap:wrap;gap:2px 16px}.cond .opts label,.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
@@ -306,7 +311,7 @@ details{border-bottom:1px solid var(--line);--c:var(--ink)}summary{display:flex;
   <section id="s-ipo" role="tabpanel" aria-labelledby="t-ipo" hidden></section>
   <section id="s-mcx" role="tabpanel" aria-labelledby="t-mcx" hidden></section>
   <section id="s-info" role="tabpanel" aria-labelledby="t-info" hidden></section>
-  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 19</p>
+  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 20</p>
 </div>
 <nav class="dock"><div role="tablist"><i></i>
   <button id="t-market" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M4 20v-7h4v7zM10 20V4h4v16zM16 20V9h4v11z"/></svg>Market</button>
@@ -327,7 +332,7 @@ details{border-bottom:1px solid var(--line);--c:var(--ink)}summary{display:flex;
   <p id="lerr" class="down" role="alert"></p>
   <div class="acts"><button id="go" class="btn main" type="button">Log in with Angel One</button><button id="again" class="btn" type="button">Connect again</button><button id="logout" class="btn" type="button">Log out and clear key</button></div>
   <ol id="log"></ol>
-  <h3>Backup</h3><p>Your watchlists, index lists and conditions are saved only in this browser. Copy a backup to move them to another phone or PC.</p>
+  <h3>Backup</h3><p>Your watchlists, index lists, conditions and tab order are saved only in this browser. Copy a backup to move them to another phone or PC.</p>
   <label class="t" for="btext">Paste a backup here to restore it</label><textarea id="btext" rows="2" spellcheck="false"></textarea>
   <p id="bmsg" role="status"></p>
   <div class="acts"><button id="bcopy" class="btn" type="button">Copy backup</button><button id="brest" class="btn" type="button">Restore backup</button></div>
@@ -436,6 +441,8 @@ const fresh = which => BASE[which].map(id => condOf(which, id));
 const conds = {}, FINAL = !keep.get("final15");          /* once: the final swing rules become the original settings of Breakout and Tight candle */
 for (const w of ["bo", "tc", "rs"]) { const c = FINAL && w !== "rs" ? null : keep.json("cond_" + w, null); conds[w] = Array.isArray(c) ? c.filter(z => libOf(w)[z.id]) : fresh(w); }
 const saveConds = w => keep.save("cond_" + w, conds[w]);
+const plain = a => JSON.stringify(a.map(c => [c.id, c.on, Array.isArray(c.v) ? [...c.v].sort() : c.v, [...(c.p || [])].sort()]).sort((x, y) => x[0] < y[0] ? -1 : 1));
+const isDefault = (w, a = conds[w]) => plain(a) === plain(fresh(w));
 if (!keep.get("whole")) { /* the scanners now cover every NSE stock, so RS needs a floor on how much a stock trades */
   if (keep.get("cond_rs") && !conds.rs.some(c => c.id === "liq")) { conds.rs.push({id: "liq", v: LIB.liq.def, on: true}); saveConds("rs"); }
   keep.set("whole", "1");
@@ -807,7 +814,9 @@ function work() {
 }
 
 /* ---------- what is open ---------- */
-const VIEWS = ["market", "scan", "watch", "index", "sector", "ipo", "mcx", "info"];
+const TABS = {market: "Market", scan: "Scanners", watch: "Watchlist", index: "Indices", sector: "Sectors", ipo: "IPO", mcx: "MCX", info: "Info"}, TABDEF = Object.keys(TABS);
+const tidy = a => { const ok = Array.isArray(a) ? [...new Set(a)].filter(t => TABDEF.includes(t)) : []; return [...ok, ...TABDEF.filter(t => !ok.includes(t))]; };
+const VIEWS = tidy(keep.json("taborder", null));
 let view = VIEWS.includes(keep.get("open")) ? keep.get("open") : "scan";
 const sub = {market: "over", scan: "bo", watch: lists[0].id, index: "major", sector: "today", ipo: "main", info: "start", ...keep.json("sub", {})};
 const setSub = (w, id) => { sub[w] = id; keep.save("sub", sub); };
@@ -1263,7 +1272,8 @@ function filterSheet(id) {
 }
 
 /* ---------- sheets ---------- */
-function sheet(title, ...kids) { $("sheet").style.removeProperty("--tone"); $("sh").textContent = title; $("sb").replaceChildren(...kids); if (!$("sheet").open) $("sheet").showModal(); $("sheet").scrollTop = 0; }
+let shut = null;          /* what to do when a sheet closes with unsaved edits */
+function sheet(title, ...kids) { shut = null; $("sheet").style.removeProperty("--tone"); $("sh").textContent = title; $("sb").replaceChildren(...kids); if (!$("sheet").open) $("sheet").showModal(); $("sheet").scrollTop = 0; }
 const closeSheet = () => $("sheet").close();
 function check(text, small, on, change, color) {
   const i = h("input", {type: "checkbox", checked: on, onchange: () => change(i.checked)});
@@ -1308,26 +1318,36 @@ function pasteSheet(l) {
     }, {id: "padd"})));
 }
 /* edit the conditions of Breakout, Tight candle or RS */
-function condSheet(w) {
-  const box = h("div"), lib = libOf(w), title = {bo: "Breakout", tc: "Tight candle", rs: "RS"}[w] + " conditions";
-  const done = () => { saveConds(w); if (w === "bo") bo.g.build(); if (w === "rs") rs.g.build(); states.clear(); draw(); };
+const SCANS = {bo: "Breakout", tc: "Tight candle", rs: "RS"};
+const useConds = (w, list) => { conds[w] = JSON.parse(JSON.stringify(list)); saveConds(w); if (w === "bo") bo.g.build(); if (w === "rs") rs.g.build(); states.clear(); draw(); };
+/* edits stay in a draft. Nothing changes in the terminal until Save */
+function condSheet(w, start) {
+  const box = h("div"), lib = libOf(w), copy = a => JSON.parse(JSON.stringify(a)), wrong = new Set(); let draft = copy(start || conds[w]);
+  const sq = square("var(--up)"), words = h("span"), mode = h("p", {className: "mode", role: "status"}, sq, words), changed = () => plain(draft) !== plain(conds[w]);
+  const save = btn("btn main", "Save", () => { if (wrong.size) return; useConds(w, draft); shut = null; closeSheet(); toast(SCANS[w] + (isDefault(w) ? " is back to default" : " conditions saved")); });
+  const reset = btn("btn", "Default", () => { draft = fresh(w); wrong.clear(); fill(); });
+  const mark = () => {
+    const c = changed(), d = isDefault(w, draft); save.disabled = !c || !!wrong.size; reset.disabled = d && !wrong.size;
+    sq.style.setProperty("--c", c || wrong.size ? "var(--bo)" : "var(--up)"); setText(words, wrong.size ? "Type a number in every box" : c ? (d ? "Default conditions. Tap Save to use them" : "Changed, not saved yet") : d ? "Using the default conditions" : "Using your saved conditions");
+  };
   const fill = () => {
-    box.replaceChildren(...conds[w].map((c, at) => {
-      const L = lib[c.id], on = h("input", {type: "checkbox", checked: c.on, "aria-label": "Use this condition", onchange: () => { c.on = on.checked; done(); }}), row = h("div", {className: "cond"}, on, h("span", {}, L.say));
+    box.replaceChildren(...draft.map((c, at) => {
+      const L = lib[c.id], on = h("input", {type: "checkbox", checked: c.on, "aria-label": "Use this condition", onchange: () => { c.on = on.checked; mark(); }}), row = h("div", {className: "cond"}, on, h("span", {}, L.say));
       if (L.unit) {
-        const i = h("input", {type: "number", step: "any", inputMode: "decimal", value: String(c.v), "aria-label": L.say}); i.onchange = () => { const n = parseFloat(i.value); if (isFinite(n)) { c.v = n; done(); } else i.value = c.v; };
+        const i = h("input", {type: "number", step: "any", inputMode: "decimal", value: String(c.v), "aria-label": L.say}); i.oninput = () => { const n = parseFloat(i.value); if (isFinite(n)) { c.v = n; wrong.delete(c.id); } else wrong.add(c.id); i.setAttribute("aria-invalid", String(wrong.has(c.id))); mark(); };
         row.append(h("span", {className: "val"}, i, L.unit));
       } else row.append(h("span"));
-      if (L.multi) row.append(h("div", {className: "opts"}, ...Object.keys(L.multi).map(k => { const m = h("input", {type: "checkbox", checked: c.v.includes(k), onchange: () => { c.v = c.v.filter(z => z !== k); if (m.checked) c.v = [...c.v, k]; done(); }}); return h("label", {}, m, L.multi[k][0]); })));
-      if (L.picks) row.append(h("div", {className: "opts"}, ...Object.keys(L.picks).map(k => { const m = h("input", {type: "checkbox", checked: c.p.includes(k), onchange: () => { c.p = c.p.filter(z => z !== k); if (m.checked) c.p.push(k); done(); }}); return h("label", {}, m, L.picks[k]); })));
-      if (!BASE[w].includes(c.id)) row.append(btn("rm text", "Remove this condition", () => { conds[w].splice(at, 1); done(); fill(); }));
+      if (L.multi) row.append(h("div", {className: "opts"}, ...Object.keys(L.multi).map(k => { const m = h("input", {type: "checkbox", checked: c.v.includes(k), onchange: () => { c.v = c.v.filter(z => z !== k); if (m.checked) c.v = [...c.v, k]; mark(); }}); return h("label", {}, m, L.multi[k][0]); })));
+      if (L.picks) row.append(h("div", {className: "opts"}, ...Object.keys(L.picks).map(k => { const m = h("input", {type: "checkbox", checked: c.p.includes(k), onchange: () => { c.p = c.p.filter(z => z !== k); if (m.checked) c.p.push(k); mark(); }}); return h("label", {}, m, L.picks[k]); })));
+      if (!BASE[w].includes(c.id)) row.append(btn("rm text", "Remove this condition", () => { draft.splice(at, 1); wrong.clear(); fill(); }));
       return row;
     }));
-    const more = Object.keys(lib).filter(id => !conds[w].some(c => c.id === id)), pick = h("select", {"aria-label": "Add a condition"}, h("option", {value: ""}, "Add a condition"), ...more.map(id => h("option", {value: id}, lib[id].say + (lib[id].unit ? " (" + lib[id].unit + ")" : ""))));
-    pick.onchange = () => { if (!pick.value) return; conds[w].push(condOf(w, pick.value)); done(); fill(); };
-    box.append(more.length ? h("div", {style: "margin-top:14px"}, pick) : "", h("div", {className: "acts"}, btn("btn main", "Done", closeSheet), btn("btn", "Reset to original", () => { conds[w] = fresh(w); done(); fill(); })));
+    const more = Object.keys(lib).filter(id => !draft.some(c => c.id === id)), pick = h("select", {"aria-label": "Add a condition"}, h("option", {value: ""}, "Add a condition"), ...more.map(id => h("option", {value: id}, lib[id].say + (lib[id].unit ? " (" + lib[id].unit + ")" : ""))));
+    pick.onchange = () => { if (!pick.value) return; draft.push(condOf(w, pick.value)); wrong.clear(); fill(); };
+    if (more.length) box.append(h("div", {style: "margin-top:14px"}, pick)); mark();
   };
-  fill(); sheet(title, h("p", {}, (w === "tc" ? "A Breakout here is a day that passes your Breakout conditions. " : "") + "Results, past days and chart shades all change as you edit. Your settings are saved in this browser."), box);
+  fill(); sheet(SCANS[w] + " conditions", mode, h("p", {}, (w === "tc" ? "A Breakout here is a day that passes your Breakout conditions. " : "") + "Results, past days and chart shades change after you tap Save. The Tradesheet always uses your final swing rules."), box, h("div", {className: "acts stick"}, save, reset));
+  shut = () => { if (changed()) { const d = draft; toast(SCANS[w] + " changes were not saved", false, () => condSheet(w, d), "Open again"); } };
 }
 /* tick things from a long list; used for index lists, sectors and MCX */
 function pickBox(groups, has, toggle) {
@@ -1360,7 +1380,7 @@ cx.find = h("input", {type: "search", placeholder: "Search", autocomplete: "off"
 cx.tools = toolbar("cx");
 cx.none = h("p", {className: "none"}); cx.list = h("ol", {className: "list"}); cx.more = btn("btn", "Show more", () => { cx.n += SHOW; draw(); }, {style: "margin-top:14px"});
 cx.page.append(cx.br, cx.k2, cx.row = oneRow(cx.find, cx.tools.flt, cx.tools.sort), cx.tools.chips, cx.none, cx.list, cx.more);
-$("sheet").addEventListener("close", () => { cx.id = ""; });
+$("sheet").addEventListener("close", () => { cx.id = ""; const f = shut; shut = null; if (f) f(); });
 const inside = (id, i) => i.part || (i.name === ALLNSE ? [...now.values()] : (hist.cons.get(i.name) || []).map(quote).filter(Boolean));
 /* the average path of a group of stocks over the last 22 sessions, each counted the same, starting at 1,000 */
 function averagePath(part, day) {
@@ -1955,8 +1975,16 @@ const GUIDES = {
   start: () => [h("h3", {}, "What this terminal does"), say("It checks every NSE stock with your own rules and shows which ones match. During market hours the prices are live from Angel One. It only reads prices, so it can never place an order."),
     h("h3", {}, "Your day in 5 steps"), steps([["Before 9:15:", "tap Log in at the top and log in to Angel One. You do this once each trading day."], ["Check the market:", "in Scanners, the first line says if new buys are allowed. Green means the market is good, red means only hold."], ["Find a buy:", "open Scanners, then Tight candle. Ready stocks show a Buy above price and an SL."], ["During the day:", "a stock moves to Above the buy price when it crosses. You place the order yourself in your broker app."], ["Evening:", "daily data updates by itself after the market closes. Check your open trades and move the SL if your rules say so."]]),
     h("h3", {}, "The colours"), h("ul", {className: "sws"}, swatch("var(--up)", "Green: price is up, or a profit"), swatch("var(--down)", "Red: price is down, or a loss"), swatch("var(--bo)", "Amber: Breakout scanner"), swatch("var(--tc)", "Blue: Tight candle scanner"), swatch("var(--rs)", "Pink: RS scanner"), swatch("var(--sec)", "Grey: sector"))],
+  set: () => {
+    const line = (name, text, b) => h("div", {className: "setrow"}, h("span", {}, name, h("small", {}, text)), b);
+    return [h("h3", {}, "Scanner conditions"), ...Object.keys(SCANS).map(w => line(SCANS[w], isDefault(w) ? "Default" : "Your own, saved", btn("btn", "Edit", () => condSheet(w), {"aria-label": "Edit " + SCANS[w] + " conditions"}))),
+      h("h3", {}, "Tabs"), line("Order of the tabs", VIEWS.join() === TABDEF.join() ? "Default" : "Your own, saved", btn("btn", "Arrange", () => tabSheet(), {"aria-label": "Arrange tabs"})),
+      h("h3", {}, "Whole terminal"), say("Sets all conditions, filters and tab order back to default. It asks you twice. Your watchlists and login are not touched."),
+      h("div", {className: "acts"}, btn("btn bad", "Set everything to default", masterSheet), keep.get("before") ? btn("btn", "Bring back my old settings", undoMaster) : ""),
+      h("h3", {}, "Another phone or PC"), say("Settings are saved only in this browser. Copy a backup to use them on another device."), h("div", {className: "acts"}, btn("btn", "Open backup", () => $("login").showModal()))];
+  },
   tabs: () => [fold("t1", "Market", say("The mood of the whole market in one look."), listing([["Overview:", "how many stocks are up or down, new 52-week highs and lows, and how many are above their EMAs."], ["Gainers and Losers:", "for a day, week or month."], ["52W high and low:", "stocks that made a new one today, or are within 5% of it."], ["Volume buzzers:", "trading far more than usual."], ["Most traded, Gap up and Gap down:", "where the money is, and what opened far from the last close."]])),
-    fold("t2", "Scanners", say("Your three scans. The first line says if new buys are allowed. Tap More for everything else."), listing([["Breakout:", "strong stocks that jumped today on big volume."], ["Tight candle:", "quiet days after a Breakout. This is where you find the buy price."], ["RS:", "stocks doing better than the index and their sector."], ["More:", "which stocks to check, the order, overlap, each condition with its count, Edit conditions and Past days. Tap a condition box to switch it on or off."], ["Near misses:", "inside More. Stocks that miss only one or two conditions."], ["Small boxes:", "seen when you open a stock. One box for each condition: filled means passed, empty means failed."], ["Signal number:", "which Breakout it is since EMA 50 crossed above EMA 200. Your rules use only the first 4. Open the stock to see the dates."], ["Overlap:", "inside More. Shows only stocks that are in two scans at once."], ["Past days:", "which stocks passed on any earlier day."]])),
+    fold("t2", "Scanners", say("Your three scans. The first line says if new buys are allowed. Tap More for everything else."), listing([["Breakout:", "strong stocks that jumped today on big volume."], ["Tight candle:", "quiet days after a Breakout. This is where you find the buy price."], ["RS:", "stocks doing better than the index and their sector."], ["More:", "which stocks to check, the order, overlap, each condition with its count, Edit conditions and Past days. After an edit tap Save, or tap Default to get the original conditions back. Tap a condition box to switch it on or off."], ["Near misses:", "inside More. Stocks that miss only one or two conditions."], ["Small boxes:", "seen when you open a stock. One box for each condition: filled means passed, empty means failed."], ["Signal number:", "which Breakout it is since EMA 50 crossed above EMA 200. Your rules use only the first 4. Open the stock to see the dates."], ["Overlap:", "inside More. Shows only stocks that are in two scans at once."], ["Past days:", "which stocks passed on any earlier day."]])),
     fold("t3", "Watchlist", say("Your own lists, each with its own colour. Tap the bookmark beside any stock to save it. The bookmark then takes the colour of that list. If a stock is in more lists, a small square shows for each."), listing([["Add a stock:", "type its name in the box, or use More to paste many at once."], ["Delete a stock:", "tap the bin beside it. If it was a mistake, tap Undo at the top within 8 seconds."], ["Edit or delete the whole list:", "tap More, then Edit name and colour."]])),
     fold("t4", "Indices", say("Global markets, Indian indices and your own lists. Tap a tile to see its chart and every stock inside it.")),
     fold("t5", "Sectors", listing([["Today:", "which sectors are up or down for a day, week or month."], ["Rotation:", "where money is moving. Leading is strong and gaining. Improving is weak but gaining. Weakening is strong but losing. Lagging is weak and losing."]])),
@@ -1979,8 +2007,8 @@ const GUIDES = {
 };
 function drawInfo() {
   drawCard(); const w = staleness(); setText(inf.warn, w); inf.warn.hidden = !w;
-  inf.subs.draw([["start", "Start here"], ["tabs", "Tabs"], ["scans", "Scanners"], ["rules", "Rules"], ["words", "Words"], ["help", "Help"]].map(([id, name]) => ({id, name}))); if (!GUIDES[sub.info]) sub.info = "start";
-  const key = sub.info + (sub.info === "scans" ? JSON.stringify(conds) : ""); if (inf.key === key) return; inf.key = key; inf.page.replaceChildren(...GUIDES[sub.info]());
+  inf.subs.draw([["start", "Start here"], ["set", "Settings"], ["tabs", "Tabs"], ["scans", "Scanners"], ["rules", "Rules"], ["words", "Words"], ["help", "Help"]].map(([id, name]) => ({id, name}))); if (!GUIDES[sub.info]) sub.info = "start";
+  const key = sub.info + (sub.info === "scans" || sub.info === "set" ? JSON.stringify(conds) + VIEWS : ""); if (inf.key === key) return; inf.key = key; inf.page.replaceChildren(...GUIDES[sub.info]());
 }
 
 /* ---------- draw the open screen ---------- */
@@ -2025,6 +2053,41 @@ function openView(name) {
   if (from !== to && document.startViewTransition && !calm.matches) document.startViewTransition(go); else go();
 }
 for (const t of VIEWS) $("t-" + t).onclick = () => openView(t);
+function placeTabs(order) {
+  VIEWS.splice(0, VIEWS.length, ...tidy(order)); const dock = document.querySelector(".dock div");
+  dock.append(...VIEWS.map(t => $("t-" + t))); dock.style.setProperty("--at", VIEWS.indexOf(view));
+}
+placeTabs(VIEWS.slice());
+const ARROW = {up: "M12 19V5M6 11l6-6 6 6", down: "M12 5v14M6 13l6 6 6-6"};
+function tabSheet(start) {
+  let draft = (start || VIEWS).slice(); const list = h("ol", {className: "arr"}), same = (a, b) => a.join() === b.join();
+  const save = btn("btn main", "Save", () => { keep.save("taborder", draft); placeTabs(draft); shut = null; closeSheet(); draw(); toast("Tab order saved"); });
+  const reset = btn("btn", "Default", () => { draft = TABDEF.slice(); fill(); });
+  const move = (i, n) => { const [t] = draft.splice(i, 1); draft.splice(i + n, 0, t); fill(); const b = list.children[i + n].querySelectorAll("button"), k = b[n < 0 ? 0 : 1]; (k.disabled ? b[n < 0 ? 1 : 0] : k).focus(); };
+  const arrow = (t, i, n) => { const b = btn("", "", () => move(i, n), {"aria-label": "Move " + TABS[t] + (n < 0 ? " up" : " down"), disabled: n < 0 ? !i : i === draft.length - 1}); b.append(v("svg", {viewBox: "0 0 24 24"}, v("path", {d: n < 0 ? ARROW.up : ARROW.down}))); return b; };
+  const fill = () => { list.replaceChildren(...draft.map((t, i) => h("li", {}, h("b", {}, String(i + 1)), $("t-" + t).querySelector("svg").cloneNode(true), h("span", {}, TABS[t]), arrow(t, i, -1), arrow(t, i, 1)))); save.disabled = same(draft, VIEWS); reset.disabled = same(draft, TABDEF); };
+  fill(); sheet("Arrange tabs", h("p", {}, "Number 1 is the first tab. Tap the arrows to move a tab, then Save."), list, h("div", {className: "acts stick"}, save, reset));
+  shut = () => { if (!same(draft, VIEWS)) { const d = draft; toast("Tab order was not saved", false, () => tabSheet(d), "Open again"); } };
+}
+/* one default for the whole terminal, asked twice. Lists and login are never touched */
+const RESET = ["cond_bo", "cond_tc", "cond_rs", "uni", "views", "mkset", "view", "rsview", "period", "chartdays", "noband", "pastspan", "bench", "theme", "taborder"];
+function masterSheet() {
+  sheet("Default for whole terminal", h("h3", {}, "These go back to default"), listing(["Conditions of Breakout, Tight candle and RS", "Stocks in, filters and sorting in every tab", "Order of the tabs", "Chart settings, compare index, and dark or light mode"]),
+    h("h3", {}, "These stay as they are"), listing(["Your watchlists", "Your index, sector and MCX lists", "Angel One login and your Google Sheet link"]),
+    h("div", {className: "acts"}, btn("btn main", "Continue", sureSheet), btn("btn", "Cancel", closeSheet)));
+}
+function sureSheet() {
+  sheet("Are you sure?", h("p", {}, "Your saved conditions, filters and tab order will be replaced by the default ones. The page will open again."),
+    h("div", {className: "acts"}, btn("btn", "No, keep my settings", closeSheet), btn("btn bad", "Yes, set to default", () => {
+      keep.save("before", Object.fromEntries(RESET.map(k => [k, keep.get(k)]))); for (const k of RESET) keep.del(k);
+      keep.set("said", "default"); location.reload();
+    })));
+}
+function undoMaster() {
+  const old = keep.json("before", null); if (!old) return;
+  for (const k of RESET) { if (old[k]) keep.set(k, old[k]); else keep.del(k); }
+  keep.del("before"); keep.set("said", "undo"); location.reload();
+}
 const ICON = {dark: "M12 4V2M12 22v-2M4 12H2M22 12h-2M6 6L4.700 4.700M19.300 19.300L18 18M18 6l1.300-1.300M4.700 19.300L6 18M12 7.500a4.500 4.500 0 100 9 4.500 4.500 0 000-9z", light: "M20 14.500A8.500 8.500 0 019.500 4a8.500 8.500 0 1010.500 10.500z"};
 function paintTheme(t) {
   root.dataset.theme = t; if (!gl.hidden) liveGlobal(true); document.querySelector("meta[name=theme-color]").content = t === "light" ? "#e8eff1" : "#060809";
@@ -2042,7 +2105,7 @@ $("theme").onclick = () => {
 };
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", e => { if (!keep.get("theme")) paintTheme(e.matches ? "light" : "dark"); });
 let toastTimer;
-function toast(text, go, undo) { const t = $("toast"); t.replaceChildren(h("span", {}, text), ...(undo ? [btn("", "Undo", () => { t.classList.remove("show"); undo(); })] : [])); t.classList.toggle("go", !!go); t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), undo ? 8000 : go ? 6000 : 2800); }
+function toast(text, go, undo, name = "Undo") { const t = $("toast"); t.replaceChildren(h("span", {}, text), ...(undo ? [btn("", name, () => { t.classList.remove("show"); undo(); })] : [])); t.classList.toggle("go", !!go); t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), undo ? 8000 : go ? 6000 : 2800); }
 for (const d of document.querySelectorAll("dialog")) { d.onclick = e => { if (e.target === d) d.close(); }; d.querySelector("[data-close]").onclick = () => d.close(); }
 
 /* ---------- live prices ---------- */
@@ -2159,7 +2222,7 @@ $("logout").onclick = () => {
   for (const k of ["feed", "feedday", "key", "client"]) keep.del(k);
   location.replace(location.pathname);
 };
-const SAVED = ["lists", "ixlists", "secs", "mcx", "cond_bo", "cond_tc", "cond_rs", "bench", "theme", "uni", "views", "gsheet"];
+const SAVED = ["lists", "ixlists", "secs", "mcx", "cond_bo", "cond_tc", "cond_rs", "bench", "theme", "uni", "views", "gsheet", "taborder"];
 $("bcopy").onclick = async () => {
   keep.save("lists", lists);
   const text = "TT8:" + JSON.stringify(Object.fromEntries(SAVED.map(k => [k, keep.get(k)]).filter(z => z[1])));
@@ -2191,6 +2254,7 @@ if (back.has("feed_token") || back.has("auth_token")) {
   if (c) keep.set("client", c.toUpperCase());
 }
 openView(view); connect(); loadHistory();
+{ const s = keep.get("said"); keep.del("said"); if (s === "default") toast("Whole terminal is at default", false, undoMaster); if (s === "undo") toast("Your old settings are back"); }
 </script>
 </body>
 </html>
