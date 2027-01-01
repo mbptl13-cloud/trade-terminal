@@ -11,10 +11,10 @@
 <style>
 :root{--ease:cubic-bezier(.2,.8,.2,1);color-scheme:dark;
 --deep:#060809;--deck:#0f1315;--rise:#1c2327;--line:#272f33;--edge:#5a686f;--ink:#f1f4f4;--soft:#a7b2b6;--up:#4adea8;--down:#f4736d;--upbg:rgba(74,222,168,.16);--dnbg:rgba(244,115,109,.17);
---bo:#d08e0e;--tc:#4c9bf0;--rs:#cc4fae;--sec:#8fb3bb;--ready:#93c6ff;--l1:#e3b341;--l2:#4aa3ff;--l3:#a98bff;--l4:#ff8fc7;--l5:#ff9d66;--l6:#35c9dc;--l7:#c9d6da;--warnbg:#2c230c;--warn:#ffe2a6;--shade:rgba(0,0,0,.76)}
+--bo:#d08e0e;--tc:#4c9bf0;--rs:#cc4fae;--sec:#8fb3bb;--ready:#93c6ff;--l1:#e3b341;--l2:#4aa3ff;--l3:#a98bff;--l4:#ff8fc7;--l5:#ff9d66;--l6:#35c9dc;--l7:#c9d6da;--l8:#a9cf54;--warnbg:#2c230c;--warn:#ffe2a6;--shade:rgba(0,0,0,.76)}
 :root[data-theme=light]{color-scheme:light;
 --deep:#e8eff1;--deck:#fff;--rise:#dce7ea;--line:#c3d2d7;--edge:#7d99a3;--ink:#0b2530;--soft:#47626c;--up:#08784a;--down:#c2302c;--upbg:rgba(8,120,74,.12);--dnbg:rgba(194,48,44,.11);
---bo:#a86e00;--tc:#1d6ad0;--rs:#b02f92;--sec:#4d7480;--ready:#1d6ad0;--l1:#a87800;--l2:#1d6ad0;--l3:#6a45d1;--l4:#c22f7f;--l5:#c4540f;--l6:#0b7f92;--l7:#47626c;--warnbg:#fff0cc;--warn:#5a3d00;--shade:rgba(11,37,48,.45)}
+--bo:#a86e00;--tc:#1d6ad0;--rs:#b02f92;--sec:#4d7480;--ready:#1d6ad0;--l1:#a87800;--l2:#1d6ad0;--l3:#6a45d1;--l4:#c22f7f;--l5:#c4540f;--l6:#0b7f92;--l7:#47626c;--l8:#557a0e;--warnbg:#fff0cc;--warn:#5a3d00;--shade:rgba(11,37,48,.45)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:var(--deep);scrollbar-color:var(--line) transparent}
@@ -50,7 +50,7 @@ h1{font-size:15px;font-weight:600;font-stretch:120%;margin-right:auto}
 .subs::-webkit-scrollbar{display:none}
 .subs button{flex:none;display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.1;font-weight:500;font-stretch:82%;color:var(--soft);white-space:nowrap;padding-bottom:6px;border-bottom:3px solid transparent;transition:border-color .3s,font-size .34s var(--ease),font-stretch .34s var(--ease),font-weight .34s var(--ease),color .2s}
 .subs button[aria-selected=true]{font-size:27px;font-weight:700;font-stretch:116%;color:var(--ink);border-bottom-color:var(--ul)}
-#s-scan{--ul:var(--l1)}#s-watch{--ul:var(--tone)}#s-index{--ul:var(--l2)}#s-sector{--ul:var(--l3)}#s-ipo{--ul:var(--l4)}#s-mcx{--ul:var(--l5)}#s-market{--ul:var(--l6)}#s-info{--ul:var(--l7)}
+#s-scan{--ul:var(--l1)}#s-watch{--ul:var(--tone)}#s-index{--ul:var(--l2)}#s-sector{--ul:var(--l3)}#s-ipo{--ul:var(--l4)}#s-mcx{--ul:var(--l5)}#s-market{--ul:var(--l6)}#s-info{--ul:var(--l7)}#s-calc{--ul:var(--l8)}
 .subs .sq{width:12px;height:12px}.subs [aria-selected=true] .sq{width:16px;height:16px}
 .subs .plus{border-bottom:0;padding-bottom:0;font-size:15px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
 .sq{flex:none;display:inline-block;width:11px;height:11px;background:var(--c);transition:width .3s,height .3s}
@@ -220,10 +220,10 @@ svg text{font-family:Saira,sans-serif;font-stretch:88%;fill:var(--soft);font-siz
 .mark{width:13px;height:13px;border:2.5px solid var(--c);border-radius:50%}.mark.fill{background:var(--c)}
 
 .dock{position:fixed;z-index:6;left:0;right:0;bottom:0;background:var(--deck);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.dock div{display:grid;grid-template-columns:repeat(8,1fr);max-width:1160px;margin:0 auto;position:relative}
-.dock button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:62px;font-size:clamp(10.8px,3.1vw,12.5px);font-stretch:78%;color:var(--soft);transition:color .25s}
+.dock div{display:grid;grid-template-columns:repeat(9,1fr);max-width:1160px;margin:0 auto;position:relative}
+.dock button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:62px;font-size:clamp(10.2px,2.85vw,12.5px);font-stretch:76%;color:var(--soft);transition:color .25s}
 .dock button[aria-selected=true]{color:var(--ink);font-weight:600}
-.dock i{position:absolute;top:-1px;left:0;width:12.5%;height:4px;background:var(--tone);transform:translateX(calc(var(--at,0)*100%));transition:transform .42s var(--ease),background .42s}
+.dock i{position:absolute;top:-1px;left:0;width:11.1111%;height:4px;background:var(--tone);transform:translateX(calc(var(--at,0)*100%));transition:transform .42s var(--ease),background .42s}
 
 dialog{--tone:var(--tc);width:min(540px,100%);max-width:none;max-height:90dvh;margin:auto auto 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom));background:var(--deck);color:var(--ink);border:0;border-top:4px solid var(--ink);overflow-y:auto;overscroll-behavior:contain}
 dialog[open]{animation:rise .36s var(--ease)}
@@ -238,6 +238,12 @@ dialog .acts.stick{position:sticky;bottom:calc(-24px - env(safe-area-inset-botto
 .btn:disabled{opacity:.4}.toast button{white-space:nowrap;flex:none}
 .arr{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}.arr li{display:grid;grid-template-columns:26px 26px minmax(0,1fr) auto auto;gap:6px;align-items:center;min-height:56px;border-bottom:1px solid var(--line);font-size:16px;font-weight:600}.arr li>b{color:var(--soft);font-weight:400}.arr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;display:block}.arr button{width:48px;min-height:46px;display:grid;place-items:center;border:1px solid var(--line)}.arr button:disabled{opacity:.25}
 .setrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.setrow>span{flex:1;min-width:0;font-weight:600}.setrow small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.calc{display:grid;gap:22px;margin-top:16px}.calc .cnow{margin-top:20px}.cin{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cin label{font-size:14px;color:var(--soft);display:block;min-width:0}.cin label>input{margin-top:4px;color:var(--ink);font-weight:600;font-size:17px;padding:9px 11px}.cin .wide{grid-column:1/-1}.cin small{display:block;font-size:13.5px;margin-top:4px;color:var(--soft)}.cin .search{position:relative}
+.cout{border-top:4px solid var(--ul);background:var(--deck);padding:14px 16px 6px}.cbig{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:end;padding-bottom:12px}.cbig span{font-size:14px;color:var(--soft)}.cbig span:nth-child(2){text-align:right}.cbig b{font-size:30px;line-height:1.05;font-weight:700;white-space:nowrap}.cbig b:last-child{text-align:right}
+.cout .dl{margin:0;border-top:1px solid var(--line)}.cout .dl>:nth-last-child(-n+2){border:0}
+.cnow{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:baseline}.cnow b{font-size:25px;line-height:1.1}.cnow b:nth-child(2){text-align:right}.cnow span{font-size:15px;color:var(--soft)}.cnow span:last-child{text-align:right}
+.stages{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}.stages li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:3px 12px;padding:11px 0 12px;border-bottom:1px solid var(--line);align-items:baseline}.stages li>b{font-size:18px}.stages .p{text-align:right;font-weight:600;font-size:17px}.stages small{font-size:14.5px;color:var(--soft)}.stages small.sl{grid-column:2}.stages small.e{text-align:right}.stages li{position:relative}.stages li.here::before{content:"";position:absolute;left:-12px;top:0;bottom:0;width:5px;background:var(--ul)}.trades{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}.trades li{display:flex;border-bottom:1px solid var(--line)}.trades .bin{flex:none}.tr{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:13px 0;text-align:left;align-items:baseline}.trades b{font-size:18px}.trades .p{text-align:right;font-size:18px;font-weight:600}.trades small{font-size:14.5px;color:var(--soft)}.trades .e{text-align:right}.trades .up,.trades small.up{color:var(--up)}.trades .down,.trades small.down{color:var(--down)}.stages .up{color:var(--up)}.stages .down{color:var(--down)}.cnow .up{color:var(--up)}.cnow .down{color:var(--down)}
+@media(min-width:900px){.calc{grid-template-columns:1fr 1fr;gap:28px 40px;align-items:start}}
 .cond{display:grid;grid-template-columns:22px 1fr auto;gap:4px 12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .cond .val{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--soft)}.cond .val input[type=number]{width:92px;text-align:right}
 .cond .opts{gap:2px 16px;grid-column:2/-1;display:flex;flex-wrap:wrap;gap:2px 16px}.cond .opts label,.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
@@ -310,8 +316,9 @@ details{border-bottom:1px solid var(--line);--c:var(--ink)}summary{display:flex;
   <section id="s-sector" role="tabpanel" aria-labelledby="t-sector" hidden></section>
   <section id="s-ipo" role="tabpanel" aria-labelledby="t-ipo" hidden></section>
   <section id="s-mcx" role="tabpanel" aria-labelledby="t-mcx" hidden></section>
+  <section id="s-calc" role="tabpanel" aria-labelledby="t-calc" hidden></section>
   <section id="s-info" role="tabpanel" aria-labelledby="t-info" hidden></section>
-  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 20</p>
+  <p class="foot">This terminal reads prices only and can't place orders. A stock on a list is not advice to buy it. Version 21</p>
 </div>
 <nav class="dock"><div role="tablist"><i></i>
   <button id="t-market" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M4 20v-7h4v7zM10 20V4h4v16zM16 20V9h4v11z"/></svg>Market</button>
@@ -321,6 +328,7 @@ details{border-bottom:1px solid var(--line);--c:var(--ink)}summary{display:flex;
   <button id="t-sector" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v18M12 6h7M12 11h4M12 16H5M12 20H8"/></svg>Sectors</button>
   <button id="t-ipo" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M5 21V10l7-7 7 7v11M9 21v-7h6v7"/></svg>IPO</button>
   <button id="t-mcx" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M7 10h10l3 9H4zM10 10l2-5 2 5"/></svg>MCX</button>
+  <button id="t-calc" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 6h8v4H8zM8 14h2M14 14h2M8 17.500h2M14 17.500h2"/></svg>Calc</button>
   <button id="t-info" role="tab" type="button"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7v1.500"/></svg>Info</button>
 </div></nav>
 <div id="toast" class="toast" role="status"></div>
@@ -332,7 +340,7 @@ details{border-bottom:1px solid var(--line);--c:var(--ink)}summary{display:flex;
   <p id="lerr" class="down" role="alert"></p>
   <div class="acts"><button id="go" class="btn main" type="button">Log in with Angel One</button><button id="again" class="btn" type="button">Connect again</button><button id="logout" class="btn" type="button">Log out and clear key</button></div>
   <ol id="log"></ol>
-  <h3>Backup</h3><p>Your watchlists, index lists, conditions and tab order are saved only in this browser. Copy a backup to move them to another phone or PC.</p>
+  <h3>Backup</h3><p>Your watchlists, index lists, conditions, tab order and trades are saved only in this browser. Copy a backup to move them to another phone or PC.</p>
   <label class="t" for="btext">Paste a backup here to restore it</label><textarea id="btext" rows="2" spellcheck="false"></textarea>
   <p id="bmsg" role="status"></p>
   <div class="acts"><button id="bcopy" class="btn" type="button">Copy backup</button><button id="brest" class="btn" type="button">Restore backup</button></div>
@@ -814,7 +822,7 @@ function work() {
 }
 
 /* ---------- what is open ---------- */
-const TABS = {market: "Market", scan: "Scanners", watch: "Watchlist", index: "Indices", sector: "Sectors", ipo: "IPO", mcx: "MCX", info: "Info"}, TABDEF = Object.keys(TABS);
+const TABS = {market: "Market", scan: "Scanners", watch: "Watchlist", index: "Indices", sector: "Sectors", ipo: "IPO", mcx: "MCX", calc: "Calculator", info: "Info"}, TABDEF = Object.keys(TABS);
 const tidy = a => { const ok = Array.isArray(a) ? [...new Set(a)].filter(t => TABDEF.includes(t)) : []; return [...ok, ...TABDEF.filter(t => !ok.includes(t))]; };
 const VIEWS = tidy(keep.json("taborder", null));
 let view = VIEWS.includes(keep.get("open")) ? keep.get("open") : "scan";
@@ -1062,7 +1070,7 @@ function factList(x, kind) {
   return out;
 }
 const pairs = (all, x, kind) => all.length ? h("dl", {className: "dl"}, ...all.flatMap(([a, b]) => [h("dt", {}, a), h("dd", {}, a === "Conditions" ? pips(x, kind) : "", b)])) : "";
-const links = (sym, wl) => h("div", {className: "acts"}, wl ? btn("btn bad", "Delete from " + cur().name, () => removeFrom(cur(), sym)) : "", btn("btn", wl ? "Save to another watchlist" : "Save to watchlist", () => saveSheet(sym)),
+const links = (sym, wl) => h("div", {className: "acts"}, wl ? btn("btn bad", "Delete from " + cur().name, () => removeFrom(cur(), sym)) : "", btn("btn", wl ? "Save to another watchlist" : "Save to watchlist", () => saveSheet(sym)), btn("btn", "Calculator", () => openCalc(sym), {"aria-label": "Open " + sym + " in the calculator"}),
   h("a", {className: "btn", href: "https://www.tradingview.com/chart/?symbol=NSE%3A" + encodeURIComponent(sym.replace(/[&-]/g, "_")), target: "_blank", rel: "noopener noreferrer"}, "Open in TradingView"));
 /* all Breakout days since the EMA cross, oldest first */
 function signalList(x) {
@@ -1989,6 +1997,7 @@ const GUIDES = {
     fold("t4", "Indices", say("Global markets, Indian indices and your own lists. Tap a tile to see its chart and every stock inside it.")),
     fold("t5", "Sectors", listing([["Today:", "which sectors are up or down for a day, week or month."], ["Rotation:", "where money is moving. Leading is strong and gaining. Improving is weak but gaining. Weakening is strong but losing. Lagging is weak and losing."]])),
     fold("t6", "IPO", say("Companies listed in the last year, with the gain or loss from the issue price.")), fold("t7", "MCX", say("Gold, silver, crude and other commodity futures. These prices come only from Angel One, so log in to see them.")),
+    fold("t9", "Calc", say("Tells how many shares to buy, so that one SL costs about your risk amount. A price that opens below the SL can cost more."), listing([["Fill in:", "stock, tight candle high and low, SL % and risk per trade. A stock with a tight candle fills in its high and low by itself."], ["Buy price and qty:", "leave them empty to use the candle high and the qty from your risk, or type your own."], ["RR:", "1:2 means the profit is 2 times the amount you risk."], ["Stages:", "price, profit and new SL at +10%, +20% and +30%. The green bar marks the highest stage touched since the buy date."], ["My trades:", "saved trades with their profit or loss and present SL. Tap one to change it, or tap the bin to delete it. They are not in the Tradesheet. SL hits are checked from the day after you buy. EMA 20 and EMA 50 exits are not checked here."]])),
     fold("t8", "Buttons you see on every list", listing([["Stocks in:", "choose which stocks to check, such as Nifty 500 or your watchlist. In the scanners it is inside More."], ["Filter:", "show only what you want, such as price or sector. Tap × on a filter to remove it."], ["Sort:", "change the order. The arrow button turns it around."], ["Small boxes with ×:", "your present choices. Tap × to remove one."], ["Tap a stock:", "opens its chart and all other details. Touch a candle to read its prices. Shaded days passed a scan, and the dotted line is the 20-day average volume."]]))],
   scans: () => [say("These are your present settings. If you change them with Edit conditions, this page changes too."), ...[["bo", "Breakout"], ["tc", "Tight candle"], ["rs", "RS"]].map(([w, n]) => { const d = fold("s" + w, n + " conditions", say({bo: "A stock must pass all of these on the same day.", tc: "First a Breakout, then some quiet days, then a candle that passes all of these.", rs: "RS compares a stock with the market. All of these must be true."}[w]), listing(condWords(w))); d.style.setProperty("--c", TAGS[w]); return d; }),
     fold("s4", "Words in the Tight candle list", listing([["Ready:", "the candle passed. Buy only if the next day crosses its high."], ["Above the buy price:", "it has crossed the high today."], ["Opened too high, skip:", "it opened too far above the buy price."], ["Below the candle's low:", "it fell under the candle, so the setup is weak."]]))],
@@ -2012,7 +2021,92 @@ function drawInfo() {
 }
 
 /* ---------- draw the open screen ---------- */
-const DRAW = {market: drawMarket, scan: drawScan, watch: drawWatch, index: drawIndex, sector: drawSector, ipo: drawIpo, mcx: drawMcx, info: drawInfo};
+/* ---------- calculator: size of a trade and what happens at +10, +20 and +30% ---------- */
+const CAL0 = {id: "", sym: "", date: "", hi: "", lo: "", buy: "", slp: 7, risk: 2000, qty: "", cur: ""}, cal = {v: {...CAL0, ...keep.json("calc", {})}, tab: "new", trades: keep.json("trades", []), sig: ""};
+if (!Array.isArray(cal.trades)) cal.trades = [];
+const STAGES = [[0, null, "SL #"], [10, -3, "SL moves to #"], [20, 0, "SL moves to #"], [30, 0, "SL #, EMA 50 exit"]], stepOf = g => g >= 30 ? 3 : g >= 20 ? 2 : g >= 10 ? 1 : 0;
+const cash = n => "₹" + Math.round(Math.abs(n)).toLocaleString("en-IN"), gainOf = n => { const k = Math.round(n); return (k < 0 ? "−" : k > 0 ? "+" : "") + cash(k); }, mood = n => Math.round(n) < 0 ? "down" : Math.round(n) > 0 ? "up" : "";
+/* every day's high and low since the buy date, oldest first. They tell which stage was touched and if the SL was hit */
+function highsSince(x, day) {
+  if (!x || !day) return [];
+  const m = deep.by && deep.by.get(x.s.sym), out = [];
+  if (m && m.n) { for (let i = m.n - 1; i >= 0; i--) { const d = deep.days[m.day[i]]; if (d < day) break; out.push([d, m.h[i], m.l[i]]); } out.reverse(); }
+  else if (x.s.raw || x.s.k) for (const b of candles(x.s)) if (b.d >= day) out.push([b.d, b.h, b.l]);
+  return out;
+}
+function trade(v) {
+  const n = k => { const x = parseFloat(v[k]); return isFinite(x) && x > 0 ? x : null; }, hi = n("hi"), lo = n("lo"), buy = n("buy") || hi, slp = n("slp") < 100 ? n("slp") : null, risk = n("risk"), typed = n("cur");
+  const x = v.sym && hist ? quote(v.sym) : null, cur = typed || (x && x.c) || null, one = buy && slp ? buy * slp / 100 : null, by = one && risk ? Math.floor(risk / one + 1e-9) : null, own = n("qty") ? Math.floor(n("qty")) : 0, qty = own || by;
+  const today = istDay(Date.now()), busy = x && x.live && istMin(Date.now()) < 930, up = h_ => buy ? (h_ / buy - 1) * 100 : 0; let top = cur ? up(cur) : 0, firm = 0, hit = ""; const sl = i => buy * (1 + (i ? STAGES[i][1] : -slp) / 100), seen = (d, l_) => { if (!hit && buy && slp && d > v.date && l_ <= sl(stepOf(firm + 1e-9)) + 1e-6) hit = d; };
+  if (typed) firm = top; else {
+    for (const [d, h_, l_] of highsSince(x, v.date)) { if (hit) break; seen(d, l_); top = Math.max(top, up(h_)); if (!(busy && d === today)) firm = Math.max(firm, up(h_)); }
+    if (x && x.live && x.h && v.date <= today && !hit) { seen(today, x.l); top = Math.max(top, up(x.h)); if (!busy) firm = Math.max(firm, up(x.h)); }
+  }
+  const step = stepOf(top + 1e-9), now_ = stepOf(firm + 1e-9);
+  return {hi, lo, buy, slp, risk, x, cur, typed, live: !!(x && x.live && !typed), one, by, own, qty, top, step, firm: now_, sl, hit, size: hi && lo && hi >= lo ? (hi - lo) / hi * 100 : null, ok: !!(buy && slp && qty)};
+}
+const keepCalc = () => keep.save("calc", cal.v), saveTrades = () => { keep.save("trades", cal.trades); cal.sig = ""; feed(); drawCalc(); };
+const calSubs = makeSubs(() => cal.tab, id => { cal.tab = id; });
+const cf = (k, name) => { const i = h("input", {type: "number", inputMode: "decimal", step: "any", min: "0", value: String(cal.v[k])}), s = h("small"); i.oninput = () => { cal.v[k] = i.value; setText(cal.err, ""); keepCalc(); drawCalc(); }; return {i, s, el: h("label", {}, name, i, s)}; };
+const ci = {hi: cf("hi", "Tight candle high"), lo: cf("lo", "Tight candle low"), buy: cf("buy", "Buy price"), slp: cf("slp", "SL %"), risk: cf("risk", "Risk per trade ₹"), qty: cf("qty", "Buy qty"), cur: cf("cur", "Current price")};
+ci.date = h("input", {type: "date"}); ci.date.oninput = () => { cal.v.date = ci.date.value; keepCalc(); drawCalc(); };
+ci.sym = adder("Stock name", () => hist ? hist.rows : [], () => false, s => pickCalc(s.sym)); ci.name = h("small");
+/* a name that isn't picked from the list: use it when the symbol exists, otherwise keep it as plain text */
+ci.sym.input.addEventListener("change", () => setTimeout(() => { const t = ci.sym.input.value.trim().toUpperCase(); if (t === cal.v.sym) return; ci.sym.found.hidden = true; if (t && hist && quote(t)) pickCalc(t); else { cal.v.sym = t; keepCalc(); showCalc(); } }, 300));
+function showCalc() { if (!cal.v.date) cal.v.date = istDay(Date.now()); for (const k of ["hi", "lo", "buy", "slp", "risk", "qty", "cur"]) ci[k].i.value = cal.v[k]; ci.date.value = cal.v.date; ci.sym.input.value = cal.v.sym; drawCalc(); }
+function pickCalc(sym) {
+  const x = quote(sym), t = x && x.tc && !["none", "wait"].includes(x.tc.st) ? x.tc : null, fix = n => String(+n.toFixed(2)), was = cal.v.sym;
+  if (t) Object.assign(cal.v, {hi: fix(t.hi), lo: fix(t.lo), buy: ""}); else if (was && was !== sym) Object.assign(cal.v, {hi: "", lo: "", buy: ""});
+  if (was !== sym) Object.assign(cal.v, {id: "", date: istDay(Date.now()), qty: ""});
+  cal.v.sym = sym; cal.v.cur = ""; setText(cal.err, ""); keepCalc(); setTimeout(showCalc); showCalc();
+}
+const openCalc = sym => { pickCalc(sym); cal.tab = "new"; openView("calc"); };
+cal.out = h("div", {className: "cout"}); cal.now = h("div"); cal.list = h("div"); cal.err = h("p", {className: "down", role: "alert"});
+cal.save = btn("btn main", "Save trade", () => {
+  const t = trade(cal.v), no = !cal.v.sym ? "Type the stock name first." : !t.ok ? "Fill in the buy price, SL % and quantity first." : !t.x && !t.cur ? "This stock isn't in the NSE list. Type its current price too." : ""; setText(cal.err, no); if (no) return;
+  const old = cal.trades.find(z => z.id === cal.v.id), one = {...cal.v, id: old ? old.id : uid(), qty: String(t.qty), buy: String(+t.buy.toFixed(2)), cur: t.x ? "" : cal.v.cur};
+  if (old) Object.assign(old, one); else cal.trades.unshift(one);
+  cal.v = {...CAL0, slp: cal.v.slp, risk: cal.v.risk}; keepCalc(); cal.tab = "my"; showCalc(); saveTrades(); scrollTo(0, 0); toast(one.sym + (old ? " changed" : " saved in My trades"));
+});
+cal.clear = btn("btn", "Clear", () => { cal.v = {...CAL0, slp: cal.v.slp, risk: cal.v.risk}; setText(cal.err, ""); keepCalc(); showCalc(); });
+cal.form = h("div", {className: "cin"}, h("label", {className: "wide search"}, "Stock name", ci.sym.input, ci.sym.found, ci.name), ci.hi.el, ci.lo.el, ci.buy.el, ci.slp.el, ci.risk.el, ci.qty.el, ci.cur.el, h("label", {}, "Buy date", ci.date));
+cal.page = h("div", {className: "calc"}, h("div", {}, cal.form), h("div", {}, cal.out, cal.now, cal.err, h("div", {className: "acts"}, cal.save, cal.clear), h("p", {className: "end"}, "Profit and loss are before charges. By your rules a new SL starts from the next trading day after the stage is touched.")));
+$("s-calc").append(calSubs.el, cal.page, cal.list); showCalc();
+function drawCalc() {
+  calSubs.draw([{id: "new", name: "Calculator"}, {id: "my", name: "My trades" + (cal.trades.length ? " " + cal.trades.length : "")}]);
+  cal.page.hidden = cal.tab !== "new"; cal.list.hidden = cal.tab !== "my"; if (cal.tab === "my") { drawTrades(); return; }
+  const t = trade(cal.v), s = t.x && t.x.s, pl = p => (p - t.buy) * t.qty, old = cal.trades.some(z => z.id === cal.v.id);
+  setText(ci.name, s ? s.name : cal.v.sym && hist ? "Not in the NSE list. Type its prices yourself." : ""); setText(cal.save, old ? "Save changes" : "Save trade");
+  ci.buy.i.placeholder = t.hi ? String(t.hi) : ""; ci.qty.i.placeholder = t.by ? String(t.by) : ""; ci.cur.i.placeholder = t.x && t.x.c ? t.x.c.toFixed(2) : "";
+  setText(ci.lo.s, t.size !== null ? "Candle size " + t.size.toFixed(2) + "%" : t.hi && t.lo ? "Low is above the high" : ""); setText(ci.buy.s, t.hi && !parseFloat(cal.v.buy) ? "Tight candle high" : ""); setText(ci.slp.s, t.one ? "SL ₹" + inr(t.sl(0)) : "");
+  setText(ci.risk.s, t.one ? "₹" + t.one.toFixed(2) + " a share" : ""); setText(ci.qty.s, t.own && t.by !== null ? "By risk: " + t.by : t.by ? "From your risk" : ""); setText(ci.cur.s, t.typed ? "Typed by you" : t.live ? "Live" : t.cur ? "Last close, " + niceDay(hist.date) : "");
+  if (!t.ok) { cal.out.replaceChildren(h("p", {style: "margin:0 0 10px"}, t.buy && t.slp && t.by === 0 ? "This risk is too small for even 1 share. One share risks ₹" + inr(t.one) + "." : "Choose a stock, or type the tight candle high, SL % and risk.")); cal.now.replaceChildren(); return; }
+  const g = t.cur ? pl(t.cur) : 0, mv = t.cur ? (t.cur / t.buy - 1) * 100 : 0, rr = mv / t.slp;
+  cal.out.replaceChildren(h("div", {className: "cbig"}, h("span", {}, "Qty as per risk"), h("span", {}, t.own ? "Amount for " + t.qty + (t.qty === 1 ? " share" : " shares") : "Total amount needed"), h("b", {}, t.by === null ? "–" : inr(t.by, 0)), h("b", {}, cash(t.qty * t.buy))),
+    pairs([["Tight candle size", t.size === null ? "–" : t.size.toFixed(2) + "%"], ["SL price", "₹" + inr(t.sl(0))], ["Loss if SL hits", gainOf(pl(t.sl(0)))]]));
+  cal.now.replaceChildren(...(t.cur ? [h("div", {className: "cnow"}, h("b", {}, "₹" + inr(t.cur)), h("b", {className: mood(g)}, gainOf(g)), h("span", {}, t.live ? "Live price" : "Current price"), h("span", {}, pct(mv) + ", RR now " + (rr <= -.05 ? "−" + Math.abs(rr).toFixed(1) : "1:" + Math.abs(rr).toFixed(1))))] : []),
+    h("ol", {className: "stages"}, ...STAGES.map(([p, , text], i) => { const at = t.buy * (1 + p / 100), sl = t.sl(i), out = pl(sl);
+      return h("li", {className: i === t.step && t.cur ? "here" : ""}, h("b", {}, p ? "+" + p + "%" : "Buy"), h("span", {}, "₹" + inr(at), p ? h("small", {style: "margin-left:14px"}, "RR 1:" + (p / t.slp).toFixed(1)) : ""), h("span", {className: "p " + (p ? "up" : "")}, p ? gainOf(pl(at)) : ""),
+        h("small", {className: "sl"}, text.replace("#", "₹" + inr(sl))), h("small", {className: "e"}, "If SL hits ", h("span", {className: mood(out)}, gainOf(out)))); })),
+    ...[slNote(t)].filter(Boolean).map(w => h("p", {}, w)));
+}
+function slNote(t) {
+  if (!t.cur) return ""; const sl = t.sl(t.firm);
+  return t.hit ? "The price touched your SL of ₹" + inr(sl) + " on " + niceDay(t.hit, true) + "." : t.cur <= sl + 1e-6 ? "The price is at or below your SL of ₹" + inr(sl) + "." : t.firm < t.step ? "Touched +" + STAGES[t.step][0] + "% today. SL today is still ₹" + inr(sl) + ". From the next trading day it is ₹" + inr(t.sl(t.step)) + "." : t.step > stepOf((t.cur / t.buy - 1) * 100 + 1e-9) ? "It had touched +" + STAGES[t.step][0] + "% earlier, so the SL stays ₹" + inr(sl) + "." : "";
+}
+function drawTrades() {
+  const rows = cal.trades.map(v => ({v, t: trade(v)})), sig = rows.map(({v, t}) => [v.id, v.sym, v.date, t.qty, t.buy, t.cur, t.firm, t.step, t.live, t.hit]).join("|"); if (sig === cal.sig && cal.list.firstChild) return; cal.sig = sig;
+  const gain = t => t.cur ? (t.cur - t.buy) * t.qty : 0, sum = rows.reduce((a, {t}) => a + gain(t), 0), put = rows.reduce((a, {t}) => a + t.buy * t.qty, 0);
+  if (!rows.length) { cal.list.replaceChildren(h("p", {style: "margin-top:18px"}, "No saved trades yet. Fill in the Calculator, then tap Save trade.")); return; }
+  cal.list.replaceChildren(h("div", {className: "state"}, h("p", {}, plural(rows.length, "trade") + ", " + cash(put) + " used"), h("div", {className: "tally " + mood(sum)}, gainOf(sum))),
+    h("ol", {className: "trades"}, ...rows.map(({v: a, t}) => { const g = gain(t), low = t.hit || t.cur && t.cur <= t.sl(t.firm) + 1e-6, b = btn("save bin", "", () => dropTrade(a), {"aria-label": "Delete " + a.sym}); b.append(v("svg", {viewBox: "0 0 24 24"}, v("path", {d: BIN})));
+      const o = btn("tr", "", () => { cal.v = {...CAL0, ...a}; keepCalc(); cal.tab = "new"; showCalc(); scrollTo(0, 0); }, {"aria-label": "Open " + a.sym + " in the calculator"});
+      o.append(h("b", {}, a.sym), h("span", {className: "p " + mood(g)}, t.cur ? gainOf(g) : "–"), h("small", {}, inr(t.qty, 0) + " at ₹" + inr(t.buy) + (a.date ? ", " + niceDay(a.date) : "")), h("small", {className: "e " + mood(g)}, t.cur ? pct((t.cur / t.buy - 1) * 100, 1) : ""),
+        h("small", {className: low ? "down" : ""}, (t.hit ? "SL hit " + niceDay(t.hit) + ", ₹" : low ? "Below SL ₹" : "SL now ₹") + inr(t.sl(t.firm))), h("small", {className: "e"}, t.cur ? (t.live ? "Live ₹" : "Now ₹") + inr(t.cur) : "")); return h("li", {}, b, o); })),
+    h("p", {className: "end"}, "Tap a trade to see all stages or to change it. Profit and loss are before charges. Trades are saved only in this browser."));
+}
+function dropTrade(a) { const at = cal.trades.indexOf(a); if (at < 0) return; cal.trades.splice(at, 1); if (cal.v.id === a.id) { cal.v.id = ""; keepCalc(); } saveTrades(); toast(a.sym + " deleted from My trades", false, () => { if (!cal.trades.includes(a)) { cal.trades.splice(at, 0, a); saveTrades(); } }); }
+const DRAW = {calc: drawCalc, market: drawMarket, scan: drawScan, watch: drawWatch, index: drawIndex, sector: drawSector, ipo: drawIpo, mcx: drawMcx, info: drawInfo};
 function draw() {
   dirty = false;
   if (hist) work();
@@ -2073,7 +2167,7 @@ function tabSheet(start) {
 const RESET = ["cond_bo", "cond_tc", "cond_rs", "uni", "views", "mkset", "view", "rsview", "period", "chartdays", "noband", "pastspan", "bench", "theme", "taborder"];
 function masterSheet() {
   sheet("Default for whole terminal", h("h3", {}, "These go back to default"), listing(["Conditions of Breakout, Tight candle and RS", "Stocks in, filters and sorting in every tab", "Order of the tabs", "Chart settings, compare index, and dark or light mode"]),
-    h("h3", {}, "These stay as they are"), listing(["Your watchlists", "Your index, sector and MCX lists", "Angel One login and your Google Sheet link"]),
+    h("h3", {}, "These stay as they are"), listing(["Your watchlists and My trades", "Your index, sector and MCX lists", "Angel One login and your Google Sheet link"]),
     h("div", {className: "acts"}, btn("btn main", "Continue", sureSheet), btn("btn", "Cancel", closeSheet)));
 }
 function sureSheet() {
@@ -2131,6 +2225,7 @@ function wanted() {
   if (hist) {
     for (const i of hist.idx.values()) if (i.token) out.add(i.ex + ":" + i.token);
     for (const m of mcx) { const x = contract(m); if (x) out.add("5:" + x.z.token); }
+    for (const z of cal.trades) { const e = hist.by.get(z.sym) || hist.extra.get(z.sym); if (e && e.token) out.add("1:" + e.token); }
     for (const s of watched()) { const e = hist.extra.get(s); if (e && e.token) out.add("1:" + e.token); }
     if (cx.id) for (const s of hist.cons.get(cx.id.slice(2)) || []) { const e = hist.by.get(s) || hist.extra.get(s); if (e && e.token) out.add("1:" + e.token); }
     if (view === "ipo") for (const i of hist.ipo) if (i.token && i.sme === (sub.ipo === "sme")) out.add("1:" + i.token);
@@ -2222,7 +2317,7 @@ $("logout").onclick = () => {
   for (const k of ["feed", "feedday", "key", "client"]) keep.del(k);
   location.replace(location.pathname);
 };
-const SAVED = ["lists", "ixlists", "secs", "mcx", "cond_bo", "cond_tc", "cond_rs", "bench", "theme", "uni", "views", "gsheet", "taborder"];
+const SAVED = ["lists", "ixlists", "secs", "mcx", "cond_bo", "cond_tc", "cond_rs", "bench", "theme", "uni", "views", "gsheet", "taborder", "trades"];
 $("bcopy").onclick = async () => {
   keep.save("lists", lists);
   const text = "TT8:" + JSON.stringify(Object.fromEntries(SAVED.map(k => [k, keep.get(k)]).filter(z => z[1])));
