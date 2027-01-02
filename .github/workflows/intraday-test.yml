@@ -1,0 +1,86 @@
+name: Intraday test data
+
+# Collects past intraday candles of the F&O stocks for a test.
+# It saves them on a separate branch, "intraday-test", and doesn't change the terminal.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/intraday-test.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy
+      - name: Collect candles
+        shell: python
+        run: |
+          import json, sys, time
+          import numpy as np, pandas as pd, yfinance as yf
+
+          fno = json.load(open("data/history.json"))["fno"]
+          stocks = set(fno["base"].split())
+          for day, added, removed in fno["log"]:
+              stocks |= set(added.split())
+              stocks -= set(removed.split())
+          names = {s + ".NS": s for s in sorted(stocks)}
+          names.update({"^NSEI": "NIFTY 50", "^NSEBANK": "NIFTY BANK"})
+
+          made = {}
+          for step, period in (("5m", "60d"), ("60m", "730d")):
+              got = {}
+              for size, wait in ((25, 3), (8, 6)):
+                  left = [y for y in names if y not in got]
+                  for i in range(0, len(left), size):
+                      part = left[i:i + size]
+                      try:
+                          df = yf.download(part, period=period, interval=step, group_by="ticker",
+                                           auto_adjust=False, actions=False, progress=False, threads=4)
+                      except Exception as e:
+                          print("  download problem:", type(e).__name__)
+                          df = pd.DataFrame()
+                      for y in part:
+                          try:
+                              d = df[y][["Open", "High", "Low", "Close", "Volume"]].dropna()
+                          except KeyError:
+                              continue
+                          d = d[d["Close"] > 0]
+                          if len(d) > 50:
+                              got[y] = d
+                      time.sleep(wait)
+                  print(step, "candles:", len(got), "of", len(names))
+              if step == "5m" and len(got) < 150:
+                  sys.exit("FAILED: too few stocks arrived. Run it again after an hour.")
+              rows = []
+              for n, y in enumerate(names):
+                  if y not in got:
+                      continue
+                  d = got[y]
+                  at = d.index.tz_localize("UTC") if d.index.tz is None else d.index.tz_convert("UTC")
+                  minute = (at - pd.Timestamp("1970-01-01", tz="UTC")) // pd.Timedelta(minutes=1)
+                  price = np.rint(d[["Open", "High", "Low", "Close"]].to_numpy() * 100)
+                  rows.append(np.column_stack([np.full(len(d), n), np.asarray(minute), price, d["Volume"].to_numpy()]).astype(np.int64))
+              table = np.concatenate(rows)
+              for k, key in enumerate(("stock", "minute", "o", "h", "l", "c", "v")):
+                  made[step + "_" + key] = table[:, k] if key == "v" else table[:, k].astype(np.int32)
+              print(step, "total:", len(table), "candles")
+          np.savez_compressed("intraday.npz", names=np.array(list(names.values())), **made)
+      - name: Save on its own branch
+        run: |
+          git config user.name "history-bot"
+          git config user.email "history-bot@users.noreply.github.com"
+          git checkout -q --orphan intraday-test
+          git rm -rq --cached .
+          git add -f intraday.npz
+          git commit -q -m "Intraday test data"
+          git push -f origin intraday-test
+          ls -lh intraday.npz
